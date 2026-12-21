@@ -1,0 +1,207 @@
+{
+  "height": 4.5,
+  "portal_width": 2.84,
+  "awning_width": 7.5,
+  "bay_width": 2.45,
+  "pier_width": 0.46,
+  "display_width": 2.2,
+  "label_depth": [
+    0.118,
+    0.269
+  ],
+  "window_height": 3.6,
+  "window_width": 0.76,
+  "flower_offset": 0.06,
+  "panel": "haus/portal.mesh",
+  "awning": "haus/markise.mesh",
+  "flowers": "haus/blumen.mesh",
+  "displays": {
+    "cakes": "haus/cakes.mesh",
+    "books": "haus/books.mesh",
+    "flowers": "haus/flowers.mesh",
+    "products": "haus/products.mesh",
+    "bottles": "haus/bottles.mesh",
+    "prints": "haus/prints.mesh",
+    "cafe": "haus/kaffee.mesh",
+    "bread": "haus/gebaeck.mesh",
+    "watches": "haus/uhren.mesh",
+    "fashion": "haus/mode.mesh"
+  },
+  "window_patterns": [
+    [
+      0
+    ],
+    [
+      1,
+      0,
+      1
+    ],
+    [
+      2,
+      0,
+      1,
+      0
+    ],
+    [
+      3,
+      0,
+      3
+    ],
+    [
+      4
+    ],
+    [
+      2,
+      3,
+      1
+    ]
+  ],
+  "windows": [
+    "haus/fenster-0.mesh",
+    "haus/fenster-1.mesh",
+    "haus/fenster-2.mesh",
+    "haus/stock-0.mesh",
+    "haus/stock-1.mesh"
+  ],
+  "shops": [
+    {
+      "n": 2,
+      "full": "haus/laden-2.mesh",
+      "light": "haus/laden-klein-2.mesh"
+    },
+    {
+      "n": 3,
+      "full": "haus/laden-3.mesh",
+      "light": "haus/laden-klein-3.mesh"
+    },
+    {
+      "n": 4,
+      "full": "haus/laden-4.mesh",
+      "light": "haus/laden-klein-4.mesh"
+    },
+    {
+      "n": 5,
+      "full": "haus/laden-5.mesh",
+      "light": "haus/laden-klein-5.mesh"
+    },
+    {
+      "n": 6,
+      "full": "haus/laden-6.mesh",
+      "light": "haus/laden-klein-6.mesh"
+    },
+    {
+      "n": 8,
+      "full": "haus/laden-8.mesh",
+      "light": "haus/laden-klein-8.mesh"
+    },
+    {
+      "n": 10,
+      "full": "haus/laden-10.mesh",
+      "light": "haus/laden-klein-10.mesh"
+    }
+  ],
+  "trim": [
+    0,
+    -0.06,
+    0.07,
+    0.0,
+    0.09,
+    0.18
+  ],
+  "pipe": [
+    0.1,
+    0.0,
+    0.06,
+    0.094,
+    0.0,
+    0.11
+  ],
+  "wall_slot": 43981,
+  "accent_slot": 43982,
+  "sign_slot": 77,
+  "rooms": [
+    null,
+    null,
+    "haus/offen.mesh",
+    null,
+    "haus/rollo-0.mesh",
+    null,
+    "haus/vorhang.mesh",
+    null,
+    "haus/rollo-1.mesh",
+    null,
+    null
+  ],
+  "reveals": [
+    "haus/auslage-licht-0.mesh",
+    "haus/auslage-licht-1.mesh",
+    "haus/auslage-licht-2.mesh",
+    "haus/auslage-licht-3.mesh"
+  ],
+  "lettering": {
+    "ivory": {
+      "color": 33549002,
+      "lean": 0,
+      "tracking": 62
+    },
+    "gold": {
+      "color": 30974819,
+      "lean": 0.145,
+      "tracking": 37
+    },
+    "ink": {
+      "color": 2697257,
+      "lean": 0,
+      "tracking": 78
+    },
+    "neon": {
+      "color": 25685980,
+      "lean": 0.19,
+      "tracking": 48
+    }
+  },
+  "fronts": {
+    "node/1467238456/history/13": {
+      "model": "haus/papier.mesh",
+      "width": 10.7,
+      "minimum": 6.42,
+      "sign": 3.44
+    },
+    "node/1460955715/history/12": {
+      "model": "haus/brot.mesh",
+      "width": 5.5,
+      "minimum": 3.3,
+      "sign": 3.44
+    },
+    "node/4793224954/history/7": {
+      "model": "haus/turek.mesh",
+      "width": 17.2,
+      "minimum": 10.32,
+      "sign": 3.44
+    },
+    "node/4793224955/history/9": {
+      "model": "haus/uhrenhaus.mesh",
+      "width": 13.6,
+      "minimum": 8.16,
+      "sign": 3.44
+    },
+    "node/1467262898/history/6": {
+      "model": "haus/salon.mesh",
+      "width": 7.9,
+      "minimum": 4.74,
+      "sign": 3.44
+    },
+    "node/1467262888/history/5": {
+      "model": "haus/tee.mesh",
+      "width": 5.1,
+      "minimum": 3.06,
+      "sign": 3.44
+    },
+    "node/1460955893/history/11": {
+      "model": "haus/boards.mesh",
+      "width": 12.6,
+      "minimum": 7.56,
+      "sign": 3.44
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "bim-android"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[features]
+android-messfahrt = ["strassenbahn/android-messfahrt"]
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+
+[target.'cfg(target_os = "android")'.dependencies]
+strassenbahn = { path = "../..", default-features = false }
