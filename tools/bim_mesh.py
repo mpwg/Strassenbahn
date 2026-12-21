@@ -91,14 +91,14 @@ class Mesh:
         """Weiche Normalen quer über Rundungen, scharfe Enden an den Profilstößen."""
         normals = []
         for i in range(len(a)):
-            u = sub(a[min(len(a)-1,i+1)],a[max(0,i-1)])
-            v = sub(b[min(len(b)-1,i+1)],b[max(0,i-1)])
-            normals.append(unit(cross(add(u,v), sub(b[i],a[i]))))
-        for i in range(len(a)-1):
-            for line,k in [(a,i),(a,i+1),(b,i+1),(b,i+1),(b,i),(a,i)]:
-                x,y,z = line[k]
-                n=normals[k]
-                self.data.extend(VERTEX.pack(x,y,z,*n,color,z if abs(n[0])>.7 else x,y))
+            u = sub(a[min(len(a) - 1, i + 1)], a[max(0, i - 1)])
+            v = sub(b[min(len(b) - 1, i + 1)], b[max(0, i - 1)])
+            normals.append(unit(cross(add(u, v), sub(b[i], a[i]))))
+        for i in range(len(a) - 1):
+            for line, k in [(a, i), (a, i + 1), (b, i + 1), (b, i + 1), (b, i), (a, i)]:
+                x, y, z = line[k]
+                n = normals[k]
+                self.data.extend(VERTEX.pack(x, y, z, *n, color, z if abs(n[0]) > 0.7 else x, y))
 
     def box(self, p, size, color, axes=(X, Y, Z)):
         a, b, c = [mul(axis, extent / 2) for axis, extent in zip(axes, size)]

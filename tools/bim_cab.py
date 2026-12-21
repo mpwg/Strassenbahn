@@ -7,11 +7,11 @@ from math import cos, sin
 from bim_mesh import (
     AMBER,
     BLACK,
-    METAL,
     CHROME,
     GRAPHITE,
     JOINT,
     LIT,
+    METAL,
     REV_Z,
     RUBBER,
     STEEL,
@@ -86,26 +86,37 @@ def cabin(m, t):
         p = (s * (0.868 if t.old else 0.913), (visor + shelf) / 2, 0.243)
         m.box(p, (0.14, visor - shelf + 0.112, 0.159), RUBBER, axes)
         # Gummiprofil, Schattennut und geschliffene Einfassung der Frontscheibe.
-        for shift,depth,tone in [(-.081,.032,0x15191C),(-.071,.058,0x52575B),(-.061,.079,0x262F34)]:
-            center=add(p,(s*shift,0,depth))
-            m.tube(add(center,mul(post,-.518)),add(center,mul(post,.526)),.012,tone,6)
+        for shift, depth, tone in [
+            (-0.081, 0.032, 0x15191C),
+            (-0.071, 0.058, 0x52575B),
+            (-0.061, 0.079, 0x262F34),
+        ]:
+            center = add(p, (s * shift, 0, depth))
+            m.tube(add(center, mul(post, -0.518)), add(center, mul(post, 0.526)), 0.012, tone, 6)
 
         m.box(add(p, (0, 0, 0.071)), (0.11, visor - shelf + 0.1, 0.071), panel, axes)
         m.box(add(p, (s * 0.042, 0, 0.105)), (0.011, visor - shelf + 0.1, 0.012), side, axes)
         for height in (0.31, -0.34):
-            pos=add(p,(0,height,.113+height*tilt))
-            m.disc(pos,X,post,.009,STEEL,10)
-            m.rect(add(pos,(0,0,.002)),X,post,.012,.002,BLACK)
-        if s==1:
+            pos = add(p, (0, height, 0.113 + height * tilt))
+            m.disc(pos, X, post, 0.009, STEEL, 10)
+            m.rect(add(pos, (0, 0, 0.002)), X, post, 0.012, 0.002, BLACK)
+        if s == 1:
             # Kleine Prüfplakette mit Wagennummer am rechten Holm.
-            pos=add(p,(0,-.179,.116-.179*tilt))
-            m.rect(pos,X,post,.079,.102,0x343B40,.006)
-            m.rect(add(pos,(0,0,.002)),X,post,.068,.091,0xD5D1BA,.004)
-            m.rect(add(pos,(0,.026,.008)),X,post,.061,.021,0x932B26)
-            m.text(add(pos,(0,.025,.01)),X,post,.045,.013,t.code.upper(),0xEEEEEA)
-            m.text(add(pos,(0,-.006,.005)),X,post,.054,.021,t.number,0x282E33)
+            pos = add(p, (0, -0.179, 0.116 - 0.179 * tilt))
+            m.rect(pos, X, post, 0.079, 0.102, 0x343B40, 0.006)
+            m.rect(add(pos, (0, 0, 0.002)), X, post, 0.068, 0.091, 0xD5D1BA, 0.004)
+            m.rect(add(pos, (0, 0.026, 0.008)), X, post, 0.061, 0.021, 0x932B26)
+            m.text(add(pos, (0, 0.025, 0.01)), X, post, 0.045, 0.013, t.code.upper(), 0xEEEEEA)
+            m.text(add(pos, (0, -0.006, 0.005)), X, post, 0.054, 0.021, t.number, 0x282E33)
             for i in range(9):
-                m.rect(add(pos,(i*.006-.025,-.03,.004)),X,post,.002+.001*(i%3),.011,0x22262A)
+                m.rect(
+                    add(pos, (i * 0.006 - 0.025, -0.03, 0.004)),
+                    X,
+                    post,
+                    0.002 + 0.001 * (i % 3),
+                    0.011,
+                    0x22262A,
+                )
 
         m.box((s * 0.631, visor + 0.102, 0.486), (0.319, 0.109, 0.023), JOINT)
         for i in range(5):
@@ -120,13 +131,18 @@ def cabin(m, t):
     for dx in (-0.017, 0.017):
         m.tube((-0.088 + dx, y0, 0.164), (0.627 + dx, y - 0.313, 0.185), 0.009, INK)
     # Das Wischblatt sitzt an zwei kurzen, gelenkigen Federbügeln.
-    m.tube((0.363,y-.543,.179),(.754,y-.108,.215),.009,BLACK)
-    m.tube((.576,y-.33,.199),(.656,y-.251,.206),.018,JOINT)
-    m.disc((.622,y-.301,.229),X,Y,.009,STEEL)
-    for dx in (-.101,.091):
-        m.tube((.615,y-.303,.21),(.615+dx,y-.301+dx,.223),.006,GRAPHITE)
-        m.tube((.615+dx,y-.301+dx,.223),(.615+dx*1.38,y-.301+dx*1.52,.191+dx*.06),.005,BLACK)
-    m.tube((.016,y-.572,.162),(.626,y-.319,.206),.004,0x606468)
+    m.tube((0.363, y - 0.543, 0.179), (0.754, y - 0.108, 0.215), 0.009, BLACK)
+    m.tube((0.576, y - 0.33, 0.199), (0.656, y - 0.251, 0.206), 0.018, JOINT)
+    m.disc((0.622, y - 0.301, 0.229), X, Y, 0.009, STEEL)
+    for dx in (-0.101, 0.091):
+        m.tube((0.615, y - 0.303, 0.21), (0.615 + dx, y - 0.301 + dx, 0.223), 0.006, GRAPHITE)
+        m.tube(
+            (0.615 + dx, y - 0.301 + dx, 0.223),
+            (0.615 + dx * 1.38, y - 0.301 + dx * 1.52, 0.191 + dx * 0.06),
+            0.005,
+            BLACK,
+        )
+    m.tube((0.016, y - 0.572, 0.162), (0.626, y - 0.319, 0.206), 0.004, 0x606468)
     # Fahr- und Bremshebel an der linken Armlehne.
     sx, sy, sz = x - 0.406, y - 0.488, z - 0.383
     m.box((sx, sy - 0.188, sz + 0.164), (0.182, 0.15, 0.69), INK)
@@ -174,8 +190,8 @@ class Panel:
         for h in [-1, 1]:
             for s in [-1, 1]:
                 a, b = s * (width / 2 - 0.014), h * (height / 2 - 0.014)
-                self.disc(a,b,.004,.008,JOINT,10)
-                self.disc(a, b, 0.006, 0.006, STEEL,8)
+                self.disc(a, b, 0.004, 0.008, JOINT, 10)
+                self.disc(a, b, 0.006, 0.006, STEEL, 8)
                 self.plate(a, b, 0.008, 0.008, 0.0018, BLACK)
 
     def at(self, x, y, d):
@@ -192,55 +208,55 @@ class Panel:
 
     def key(self, x, y, c, r=0.015, caption=None):
         # Abgesetzte Druckknöpfe mit dunkler Vertiefung und verchromtem Ring.
-        self.disc(x+.001,y-.003,.002,r+.009,0x20262B,10)
-        self.m.tube(self.at(x,y,.003),self.at(x,y,.01),r+.005,0x696F73|METAL,10)
-        self.disc(x,y,.01,r+.005,0x080B0E,12)
-        self.m.tube(self.at(x,y,.011),self.at(x,y,.017),r,0x293237,8)
-        self.disc(x,y,.017,r,c,12)
+        self.disc(x + 0.001, y - 0.003, 0.002, r + 0.009, 0x20262B, 10)
+        self.m.tube(self.at(x, y, 0.003), self.at(x, y, 0.01), r + 0.005, 0x696F73 | METAL, 10)
+        self.disc(x, y, 0.01, r + 0.005, 0x080B0E, 12)
+        self.m.tube(self.at(x, y, 0.011), self.at(x, y, 0.017), r, 0x293237, 8)
+        self.disc(x, y, 0.017, r, c, 12)
         if c != BLACK:
-            self.plate(x-.002,y+r*.694,.018,r*.732,.0017,0xC5C6B9)
-            self.disc(x-r*.553,y+r*.439,.019,r*.12,0xEEEEE8,6)
+            self.plate(x - 0.002, y + r * 0.694, 0.018, r * 0.732, 0.0017, 0xC5C6B9)
+            self.disc(x - r * 0.553, y + r * 0.439, 0.019, r * 0.12, 0xEEEEE8, 6)
         if caption:
             self.plate(x, y + 0.031, 0.004, 0.046, 0.014, INK, 0.002)
             self.label(x, y + 0.031, 0.006, 0.037, 0.008, caption, 0xE2DFCF)
 
-    def rotary(self,x,y,angle):
-        self.disc(x,y,.004,.025,0x1B2124)
-        self.disc(x,y,.006,.023,STEEL)
-        self.m.tube(self.at(x,y,.006),self.at(x,y,.022),.019,INK,12)
-        self.disc(x,y,.022,.019,BLACK)
-        up=add(mul(self.v,cos(angle)),mul(self.u,sin(angle)))
-        side=cross(up,self.n)
-        self.m.box(self.at(x,y,.029),(.013,.039,.014),0x32383C,(side,up,self.n))
-        self.m.rect(add(self.at(x,y,.037),mul(up,.012)),side,up,.003,.011,SNOW)
-        for a in [-.69,0,.69]:
-            self.plate(x+.029*sin(a),y+.029*cos(a),.004,.003,.005,0xF5D391)
+    def rotary(self, x, y, angle):
+        self.disc(x, y, 0.004, 0.025, 0x1B2124)
+        self.disc(x, y, 0.006, 0.023, STEEL)
+        self.m.tube(self.at(x, y, 0.006), self.at(x, y, 0.022), 0.019, INK, 12)
+        self.disc(x, y, 0.022, 0.019, BLACK)
+        up = add(mul(self.v, cos(angle)), mul(self.u, sin(angle)))
+        side = cross(up, self.n)
+        self.m.box(self.at(x, y, 0.029), (0.013, 0.039, 0.014), 0x32383C, (side, up, self.n))
+        self.m.rect(add(self.at(x, y, 0.037), mul(up, 0.012)), side, up, 0.003, 0.011, SNOW)
+        for a in [-0.69, 0, 0.69]:
+            self.plate(x + 0.029 * sin(a), y + 0.029 * cos(a), 0.004, 0.003, 0.005, 0xF5D391)
 
     def mushroom(self, x, y):
-        self.disc(x,y,.004,.038,BLACK,16)
+        self.disc(x, y, 0.004, 0.038, BLACK, 16)
         self.disc(x, y, 0.008, 0.034, GOLD, 16)
         self.m.tube(self.at(x, y, 0.009), self.at(x, y, 0.032), 0.019, GRAPHITE, 12)
         self.m.tube(self.at(x, y, 0.029), self.at(x, y, 0.046), 0.027, CHERRY, 16, True)
-        self.disc(x,y,.0465,.025,0x8B1715,16)
+        self.disc(x, y, 0.0465, 0.025, 0x8B1715, 16)
         self.disc(x, y, 0.047, 0.021, 0xE9372F, 16)
-        self.plate(x,y+.014,.049,.015,.0021,0xF49176)
+        self.plate(x, y + 0.014, 0.049, 0.015, 0.0021, 0xF49176)
         self.label(x, y, 0.049, 0.034, 0.01, "STOP", SNOW)
 
     def speedometer(self, t, cx, cy, radius, digital):
         ivory = 0xEEE9D4
         if not digital:
             self.plate(cx, cy, 0.006, radius * 2 + 0.023, radius * 2 + 0.023, INK, 0.013)
-            self.m.tube(self.at(cx,cy,.006),self.at(cx,cy,.011),radius+.006,GRAPHITE,36)
+            self.m.tube(self.at(cx, cy, 0.006), self.at(cx, cy, 0.011), radius + 0.006, GRAPHITE, 36)
             self.disc(cx, cy, 0.009, radius + 0.007, STEEL, 36)
-            self.disc(cx-.001, cy+.001, .01, radius + .005, 0x6E787D,36)
+            self.disc(cx - 0.001, cy + 0.001, 0.01, radius + 0.005, 0x6E787D, 36)
             self.disc(cx, cy, 0.011, radius + 0.003, 0x080E13, 36)
-            for dx in (-1,1):
-                for dy in (-1,1):
-                    x,y=cx+dx*radius*.953,cy+dy*radius*.946
-                    self.disc(x,y,.008,.004,STEEL,6)
-                    self.plate(x,y,.009,.006,.0015,BLACK)
-            self.plate(cx,cy-.025,.014,.056,.017,0x27343A,.003)
-            self.label(cx,cy-.025,.015,.04,.011,"KM/H",0xDFE5CC)
+            for dx in (-1, 1):
+                for dy in (-1, 1):
+                    x, y = cx + dx * radius * 0.953, cy + dy * radius * 0.946
+                    self.disc(x, y, 0.008, 0.004, STEEL, 6)
+                    self.plate(x, y, 0.009, 0.006, 0.0015, BLACK)
+            self.plate(cx, cy - 0.025, 0.014, 0.056, 0.017, 0x27343A, 0.003)
+            self.label(cx, cy - 0.025, 0.015, 0.04, 0.011, "KM/H", 0xDFE5CC)
         pointer = Mesh()
 
         def xy(theta, r):
@@ -272,7 +288,7 @@ class Panel:
         a, b = [add(root, mul(right, sign * 0.005)) for sign in (-1, 1)]
         pointer.tri(a, b, tip, AMBER if not digital else LIME)
         if not digital:
-            pointer.tri(a,b,self.at(*xy(angle,-.026),.022),0xC13420)
+            pointer.tri(a, b, self.at(*xy(angle, -0.026), 0.022), 0xC13420)
         if not digital:
             self.disc(cx, cy, 0.026, 0.011, STEEL)
             self.disc(cx, cy, 0.028, 0.007, RUBBER)
@@ -296,20 +312,27 @@ class Panel:
         return {"digits": digits, "step": mul(self.u, 1.38 * w)}
 
     def route_display(self, x, y, w, h):
-        self.plate(x,y,.002,w+.009,h+.009,0x586165,.015)
+        self.plate(x, y, 0.002, w + 0.009, h + 0.009, 0x586165, 0.015)
         self.plate(x, y, 0.005, w, h, BLACK, 0.012)
-        for dx in [-1,1]:
-            for dy in [-1,1]:
-                self.disc(x+dx*(w*.5-.007),y+dy*(h*.5-.007),.009,.003,STEEL,6)
+        for dx in [-1, 1]:
+            for dy in [-1, 1]:
+                self.disc(x + dx * (w * 0.5 - 0.007), y + dy * (h * 0.5 - 0.007), 0.009, 0.003, STEEL, 6)
         self.plate(x, y, 0.01, w - 0.024, h - 0.024, 0x18272C)
         self.plate(x, y + h * 0.251, 0.013, w - 0.027, h * 0.223, 0x345361)
         self.label(x, y + h * 0.251, 0.017, w * 0.81, h * 0.099, "1 PRATER HAUPTALLEE", FROST)
-        self.label(x-w*.204,y+h*.055,.017,w*.302,h*.076,"LINIE 1",SNOW)
-        self.label(x+w*.201,y+h*.055,.017,w*.238,h*.076,"FUNK",FROST)
-        self.plate(x,y-h*.031,.016,w*.812,.002,0x688D93)
-        self.plate(x,y-h*.323,.016,w*.818,.006,0x2F4852)
+        self.label(x - w * 0.204, y + h * 0.055, 0.017, w * 0.302, h * 0.076, "LINIE 1", SNOW)
+        self.label(x + w * 0.201, y + h * 0.055, 0.017, w * 0.238, h * 0.076, "FUNK", FROST)
+        self.plate(x, y - h * 0.031, 0.016, w * 0.812, 0.002, 0x688D93)
+        self.plate(x, y - h * 0.323, 0.016, w * 0.818, 0.006, 0x2F4852)
         for i in range(3):
-            self.plate(x+w*(.322+i*.023),y+h*(.029+i*.013),.018,w*.013,h*(.035+i*.025),0x81CB8C)
+            self.plate(
+                x + w * (0.322 + i * 0.023),
+                y + h * (0.029 + i * 0.013),
+                0.018,
+                w * 0.013,
+                h * (0.035 + i * 0.025),
+                0x81CB8C,
+            )
         for i in range(5):
             self.plate(
                 x + w * (i - 2) * 0.173,
@@ -371,7 +394,7 @@ def cab(t):
                     SNOW,
                 )
         for i in range(4):
-            lamp.rect(mid.at(.153,.088-i*.028,.012),mid.u,mid.v,.022,.014,0x255032)
+            lamp.rect(mid.at(0.153, 0.088 - i * 0.028, 0.012), mid.u, mid.v, 0.022, 0.014, 0x255032)
         for i, c in enumerate([GOLD, CAP, CHERRY, SNOW, SNOW, 0x328758]):
             left.key(
                 -0.108 + (i % 3) * 0.075,
@@ -389,7 +412,7 @@ def cab(t):
             left.key(-0.116 + i * 0.054, -0.097, [CAP, JOINT, SNOW, SNOW, CHERRY][i], 0.012)
         # Türfestmelder in der unteren Reihe des Leitstellenmonitors.
         for i in range(len(t.doors)):
-            lamp.rect(left.at(-.105+.030*i,-.041,.018),left.u,left.v,.021,.005,PILOT)
+            lamp.rect(left.at(-0.105 + 0.030 * i, -0.041, 0.018), left.u, left.v, 0.021, 0.005, PILOT)
         if pale:
             mid.plate(0, 0.01, 0.008, 0.227, 0.188, INK, 0.014)
             mid.plate(0, 0.01, 0.011, 0.201, 0.169, 0x16292F)
@@ -409,7 +432,9 @@ def cab(t):
             mid.plate(0.096, 0.071, 0.01, 0.157, 0.041, 0x395948)
             mid.label(0.096, 0.071, 0.014, 0.134, 0.016, "1  PRATER", LIME)
             for i in range(20):
-                mid.plate(0.024 + i % 10 * 0.021, 0.016 - i // 10 * 0.032, 0.017, 0.016, 0.021, 0xC3C2AD)
+                x, y = 0.024 + i % 10 * 0.021, 0.016 - i // 10 * 0.032
+                mid.plate(x, y, 0.017, 0.016, 0.021, 0xC3C2AD if i < 10 else 0x556874)
+                mid.label(x, y, 0.019, 0.009, 0.012, "1234567890ABCDEFGHIJ"[i], INK if i < 10 else SNOW)
             for i in range(4):
                 mid.key(0.036 + i * 0.051, -0.091, [GOLD, JOINT, JOINT, GOLD][i], 0.013)
     else:
@@ -421,7 +446,7 @@ def cab(t):
         instruments["dial"] = mid.speedometer(t, 0, 0.005, 0.099, True)
         instruments["digital"] = mid.digital(t, 0, 0.004, 0.028)
         for i in range(6):
-            lamp.rect(mid.at((i-2.5)*.032,-.087,.018),mid.u,mid.v,.022,.014,PILOT)
+            lamp.rect(mid.at((i - 2.5) * 0.032, -0.087, 0.018), mid.u, mid.v, 0.022, 0.014, PILOT)
         for i in range(6):
             mid.plate(
                 (i - 2.5) * 0.032,
@@ -461,11 +486,11 @@ def cab(t):
         if i == 0:
             lamp.disc(right.at(cx, cy, 0.021), right.u, right.v, 0.014, c)
     for i, c in enumerate([CHERRY, GOLD, CAP, 0x32845D, JOINT, SNOW]):
-        cx=(i-2.5)*(.062 if flex else .053)
-        if i in (3,4):
-            right.rotary(cx,-.086,-.66 if i==3 else .07)
+        cx = (i - 2.5) * (0.062 if flex else 0.053)
+        if i in (3, 4):
+            right.rotary(cx, -0.086, -0.66 if i == 3 else 0.07)
         else:
-            right.key(cx,-.086,c,.014)
+            right.key(cx, -0.086, c, 0.014)
     return dict(
         cab=m.save(t.code + "-fahrerplatz"),
         lamp=lamp.save(t.code + "-kontrolle"),

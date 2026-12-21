@@ -181,3 +181,23 @@ fn door_status_reaches_both_the_control_and_the_indicators() {
         assert!(max_x - min_x > 0.1, "Nur der einzelne Türtaster reagiert");
     }
 }
+
+#[test]
+fn distant_opposing_tram_saves_at_least_half_the_triangles() {
+    let line = Route::load().unwrap();
+    let s = line.at[0] + 74.;
+    for kind in 0..4 {
+        let mut near = Mesh::default();
+        let mut far = Mesh {
+            detail_eye: Some(Vec3::splat(1e4)),
+            ..Mesh::default()
+        };
+        opposing(&mut near, &line, kind, s, 3.3, 10.);
+        opposing(&mut far, &line, kind, s, 3.3, 10.);
+        let (n, f) = (near.vertices.len() / 3, far.vertices.len() / 3);
+        assert!(
+            f > 0 && f * 2 < n,
+            "Typ {kind} zeichnet in der Ferne {f} von {n} Dreiecken"
+        );
+    }
+}

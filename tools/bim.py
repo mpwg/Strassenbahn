@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from math import cos, pi, sin
 
 from bim_cab import cab
-from bim_windows import inset,driver_window
 from bim_mesh import (
     AMBER,
     BIM,
@@ -38,6 +37,7 @@ from bim_mesh import (
     mul,
     save_json,
 )
+from bim_windows import driver_window, inset
 
 
 @dataclass
@@ -149,8 +149,8 @@ def bogie(t):
             ]:
                 # Geschlossene Stirnflächen nur an der außen sichtbaren Scheibe und Nabe.
                 m.tube((side * x1, y, z), (side * x2, y, z), r, color, 8, False)
-                if x2 != .665:
-                    m.disc((side*x2,y,z),Y,Z,r,color,8)
+                if x2 != 0.665:
+                    m.disc((side * x2, y, z), Y, Z, r, color, 8)
             m.box((side * 0.905, y, z), (0.117, 0.2, 0.38), GRAPHITE)
     if not t.ulf:
         for sign in (-1, 1):
@@ -233,7 +233,13 @@ def door(t):
             m.rect((x, (left + right) / 2, z), REV_Z, Y, w, right - left, color, radius)
 
         panel(0.042, a + 0.016, b - 0.013, width - 0.015, t.top if not t.ulf else RUBBER)
-        panel(0.048, 0.672 if t.ulf else a + 0.062, t.belt if t.old else t.belt - 0.093, width - 0.053, t.red)
+        panel(
+            0.048,
+            0.672 if t.ulf else a + 0.062,
+            t.belt if t.old or t.ulf else t.belt - 0.093,
+            width - 0.053,
+            t.red,
+        )
         if t.ulf:
             panel(0.052, a + 0.018, 0.665, width - 0.044, JOINT)
         if t.old:
@@ -287,14 +293,33 @@ def pantograph(m, t, z):
             m.tube((s * 0.91, 5.46, z + dz), (s * 0.94, 5.35, z + dz), 0.017, STEEL)
 
 
-def roof(m, t, start, end, i):
+def roof_edge(t):
     w, y = t.width, t.roof
-    eave = y - (0.34 if t.old else 0.22)
-    edge = w - (0.26 if t.old else 0.095)
+    return [
+        (w, y - (0.34 if t.old else 0.22)),
+        (w - 0.016, y - (0.34 if t.old else 0.22) + 0.084),
+        (w - 0.058, y - 0.058),
+        (w - (0.26 if t.old else 0.095), y),
+    ]
+
+
+def roof(m, t, start, end, i, far):
+    w, y = t.width, t.roof
+    curve = roof_edge(t)
+    edge = curve[-1][0]
     for s in (-1, 1):
-        curve = [(w, eave), (w - 0.016, eave + 0.084), (w - 0.058, y - 0.058), (edge, y)]
         a, b = [[(s * x, h, z) for x, h in curve] for z in [start, end]]
         m.moulding(a, b, t.top)
+        if far:
+            continue
+        m.rect(
+            (s * (w + 0.006), curve[0][1] - 0.015, (start + end) / 2),
+            Z,
+            Y,
+            end - start,
+            0.024,
+            STEEL if t.old else GRAPHITE,
+        )
         m.box(
             ((edge - 0.064) * s, y + 0.034, (start + end) / 2),
             (0.045, 0.078, end - start - 0.076),
@@ -303,12 +328,43 @@ def roof(m, t, start, end, i):
     center = (start + end) / 2
     m.rect((0, y, center), X, REV_Z, 2 * edge, end - start, 0x969899)
     if i == 0:
-        pantograph(m, t, 3.59 if t.old else 1.82 if t.ulf else 4.45)
+        mount = 3.59 if t.old else 1.82 if t.ulf else 4.45
+        if far:
+            m.box((0, y + 0.101, mount), (0.755, 0.19, 0.945), JOINT)
+            m.tube((0, y + 0.16, mount - 0.29), (0, 4.53, mount + 0.65), 0.073, GRAPHITE, 4)
+            for s in (-1, 1):
+                m.tube((s * 0.19, 4.53, mount + 0.65), (s * 0.265, 5.55, mount - 0.5), 0.041, STEEL, 4)
+            m.box((0, 5.565, mount - 0.50), (1.45, 0.07, 0.159), JOINT)
+        else:
+            pantograph(m, t, mount)
+    if not far:
+        # Längsführung und Querhalter der Hochspannungsleitung.
+        x = 0.689 if t.old else 0.904
+        m.tube((x, y + 0.089, start + 0.036), (x, y + 0.089, end - 0.036), 0.023, 0x793A2B)
+        for j in range(int(end - start)):
+            m.box((x, y + 0.066, start + j + 0.18), (0.096, 0.128, 0.059), STEEL)
     if i or not t.ulf:
         a = start + 0.22 if i else (4.72 if t.old else 1.12)
         b = min(end - 0.21, a + 3.45 if i or t.old else 3.26)
         size = b - a
         z = (a + b) / 2
+        if far:
+            m.box((0, y + 0.12, z), (1.5, 0.24, size), STEEL)
+            if t.old and not i:
+                m.box((0.659, 3.393, 0.546), (0.427, 0.438, 0.492), IVORY)
+                m.rect((0.659, 3.393, 0.294), REV_X, Y, 0.355, 0.349, BLACK)
+                m.text((0.659, 3.393, 0.288), REV_X, Y, 0.151, 0.251, "1", AMBER)
+            return
+        if b + 0.72 < end:
+            # Abgesetzte Wartungsklappen und Randprofile auf den freien Dachflächen.
+            n = max(1, round((end - b - 0.32) / 1.31))
+            span = (end - b - 0.32) / n
+            for j in range(n):
+                q = b + 0.16 + span * (j + 0.5)
+                m.box((0, y + 0.031, q), (1.126, 0.065, span - 0.056), 0x6B7377)
+                m.rect((0, y + 0.071, q), X, Z, 1.046, span - 0.138, 0x9D9F9F)
+                for x in (-0.43, 0.43):
+                    m.rect((x, y + 0.079, q), X, Z, 0.032, 0.176, GRAPHITE)
         m.box((0, y + 0.039, z), (1.59, 0.08, size + 0.09), JOINT)
         m.box((0, y + 0.152, z), (1.48, 0.18, size), STEEL if t.ulf else 0xC4C4BB)
         for sign in (-1, 1):
@@ -323,6 +379,9 @@ def roof(m, t, start, end, i):
                 m.rect((0, y + 0.25, z + size * (j - 3) * 0.105), X, REV_Z, 1.22, size * 0.056, GRAPHITE)
         else:
             for sign in (-1, 1):
+                m.rect((0, y + 0.249, z + size * 0.324 * sign), X, Z, 1.281, size * 0.182, GRAPHITE)
+                for j in range(8):
+                    m.rect((0, y + 0.256, z + size * (0.247 + j * 0.022) * sign), X, Z, 1.226, 0.016, CHROME)
                 center = (sign * 0.336, y + 0.249, z)
                 m.disc(center, X, REV_Z, 0.301, JOINT, 18)
                 m.disc(add(center, (0, 0.009, 0)), X, REV_Z, 0.064, STEEL, 10)
@@ -370,8 +429,8 @@ def side(m, t, sign, a, b, number, cab=False, far=False):
     if t.ulf:
         divisions.insert(-1, (high - 0.28, GREY))
     for (y, color), (end, _) in itertools.pairwise(divisions):
-        if y == t.belt and b-a >= .29:
-            m.rect((x,window+.019,z),axis,Y,b-a,.038,color)
+        if y == t.belt and b - a >= 0.29:
+            m.rect((x, window + 0.019, z), axis, Y, b - a, 0.038, color)
         elif end > y:
             m.rect((x, (y + end) / 2, z), axis, Y, b - a, end - y, color)
     if b - a < 0.29:
@@ -383,12 +442,12 @@ def side(m, t, sign, a, b, number, cab=False, far=False):
         h = window - t.belt
         cy = t.belt + h * 0.5
         if far:
-            m.rect((x,cy,c),axis,Y,span,h,t.top if t.old else BLACK)
-            m.rect((x+.007*sign,cy,c),axis,Y,span-.094,h-.074,TINT)
+            m.rect((x, cy, c), axis, Y, span, h, t.top if t.old else BLACK)
+            m.rect((x + 0.007 * sign, cy, c), axis, Y, span - 0.094, h - 0.074, TINT)
             if t.old:
-                m.rect((x+.013*sign,window-.225,c),axis,Y,span-.084,.027,STEEL)
+                m.rect((x + 0.013 * sign, window - 0.225, c), axis, Y, span - 0.084, 0.027, STEEL)
             continue
-        inset(m,t,sign,c,h,cy,span,i,cab)
+        inset(m, t, sign, c, h, cy, span, i, cab)
         if not t.ulf:
             m.rect(
                 (x + sign * 0.006, (low + t.belt - 0.11) / 2, c - span * 0.47),
@@ -409,7 +468,7 @@ def side(m, t, sign, a, b, number, cab=False, far=False):
                 m.rect((x + sign * 0.022, y - 0.139, c - 0.19), axis, Y, 0.091, 0.045, 0xF5A32A)
     if cab:
         cy = 1.37 if t.old else 2.676
-        m.text((x + sign * 0.026, cy, z), axis, Y, 0.314, 0.108, number, 0xF5F6F1)
+        m.text((x + sign * 0.026, cy, z), axis, Y, 0.314, 0.108, number, 0x27373E if t.ulf else 0xF5F6F1)
     if t.old and b - a > 2.5:
         for i in range(5):
             m.rect((x + sign * 0.019, 0.972 + i * 0.029, z), axis, Y, 0.919, 0.017, 0x731414)
@@ -468,9 +527,20 @@ def nose(m, t, origin, facing, lead, number, end_lights, signs, far):
     def p(x, y, d):
         return (x, y, origin + facing * d)
 
+    # Stirn- und Dachhaut treffen an identischen Stützpunkten aufeinander.
+    curve = roof_edge(t)
+    keep = [row for row in profile if row[0] < curve[0][1]]
+
+    def depth_at(y):
+        for (h, d, _), (next_h, next_d, _) in itertools.pairwise(profile):
+            if h <= y <= next_h:
+                return d + (next_d - d) * (y - h) / (next_h - h)
+        raise ValueError(y)
+
+    layers = keep + [(h, depth_at(h), t.top) for _, h in curve]
+
     def ring(y, depth):
-        f = max(0, (y - (t.roof - (0.34 if old else 0.22))) / (0.34 if old else 0.22))
-        edge = t.width - f * (0.26 if old else 0.095)
+        edge = next((x for x, h in curve if y == h), t.width)
         points = [
             (half, depth),
             (half + (edge - half) * 0.57, depth + 0.048),
@@ -479,7 +549,7 @@ def nose(m, t, origin, facing, lead, number, end_lights, signs, far):
         ]
         return [p(-x, y, z) for x, z in points[::-1]] + [p(x, y, z) for x, z in points]
 
-    for (h, depth, color), (next_h, next_depth, _) in itertools.pairwise(profile):
+    for (h, depth, color), (next_h, next_depth, _) in itertools.pairwise(layers):
         m.moulding(ring(h, depth), ring(next_h, next_depth), color)
     m.fan(ring(*profile[-1][:2]), t.top)
     m.fan(ring(*profile[0][:2]), JOINT)
@@ -499,21 +569,43 @@ def nose(m, t, origin, facing, lead, number, end_lights, signs, far):
     mid = (lower + upper) / 2
     wind(mid, 2 * half + 0.024, upper - lower, BLACK, 0.161 if old else 0.072, 0.011)
     if far:
-        wind(mid, 2*half-.057,upper-lower-.086,PANE,.111 if old else .041,.016)
+        wind(mid, 2 * half - 0.057, upper - lower - 0.086, PANE, 0.111 if old else 0.041, 0.016)
     else:
-        driver_window(m,t,face,direction,up,lower,upper,half,lead)
+        driver_window(m, t, face, direction, up, lower, upper, half, lead)
+    # Eckfenster folgen dem gebogenen Bug und lassen die A-Säule stehen.
+    for sign in (-1, 1):
+
+        def corner(y, margin, offset, sign=sign):
+            depth = depth_at(y)
+            x = t.width
+            shoulder = half + (x - half) * 0.57
+            return [
+                p(sign * (shoulder + offset + margin), y, depth + 0.048 + margin - offset),
+                p(sign * (x - 0.042 + offset), y, depth + 0.173),
+                p(sign * (x + offset), y, 0.804 - margin),
+            ]
+
+        bottom = lower + 0.023
+        top = 2.675 if old else 2.46
+        m.strip(corner(bottom, 0, 0.009), corner(top, 0, 0.009), RUBBER)
+        m.strip(corner(bottom + 0.042, 0.028, 0.016), corner(top - 0.042, 0.028, 0.016), WINDOW | 0x283D47)
+        if not far:
+            m.strip(
+                corner(top - 0.22, 0.028, 0.021), corner(top - 0.196, 0.028, 0.021), STEEL if old else BLACK
+            )
     if lead:
         cy = 2.944 if old else upper - 0.226
         pos = p(0, cy, 0.146) if old else face(0, cy, 0.037)
         m.rect(pos, direction, up, 1.293 if old else 2 * half - 0.099, 0.257 if old else 0.33, BLACK, 0.095)
-        for destination,label in zip(signs,DESTINATIONS):
+        for destination, label in zip(signs, DESTINATIONS):
             if old:
-                destination.text(p(0,cy,.136),direction,up,1.175,.127,label,AMBER)
+                destination.text(p(0, cy, 0.136), direction, up, 1.175, 0.127, label, AMBER)
             else:
-                destination.text(face(.566,cy,.047),direction,up,.135,.215,"1",AMBER)
-                destination.text(face(-.115,cy,.047),direction,up,1.091,.128,label,AMBER)
-        mirrors(m, t)
-        wipers(m, t)
+                destination.text(face(0.566, cy, 0.047), direction, up, 0.135, 0.215, "1", AMBER)
+                destination.text(face(-0.115, cy, 0.047), direction, up, 1.091, 0.128, label, AMBER)
+        if not far:
+            mirrors(m, t)
+            wipers(m, t)
     else:
         wind(upper - 0.218, 0.277, 0.30, BLACK, 0.04, 0.023)
         m.text(face(0, upper - 0.218, 0.032), direction, up, 0.122, 0.202, "1", AMBER)
@@ -542,7 +634,7 @@ def nose(m, t, origin, facing, lead, number, end_lights, signs, far):
             else:
 
                 def flank(x, y, d, s=s):
-                    return p(s * x, y, max(.004,0.048 + (x - 0.78) * 0.234 + (y - 1.08) * 0.129 - d))
+                    return p(s * x, y, max(0.004, 0.048 + (x - 0.78) * 0.234 + (y - 1.08) * 0.129 - d))
 
                 m.quad(
                     flank(0.705, 0.722, 0),
@@ -588,7 +680,7 @@ DESTINATIONS = ["PRATER HAUPTALLEE", "STEFAN-FADINGER-PLATZ"]
 
 def shell(t, i, start, end, far):
     m = Mesh()
-    signs=[Mesh(), Mesh()] if not far else []
+    signs = [Mesh(), Mesh()] if not far else []
     lead = i == 0
     last = i == len(t.sections) - 1
     front = lead or (t.old and i == 2)
@@ -597,10 +689,10 @@ def shell(t, i, start, end, far):
     a = start + (0.805 if front else 0)
     b = end - (0.805 if back else 0)
     if front:
-        nose(m, t, start, 1, lead, number, False,signs,far)
+        nose(m, t, start, 1, lead, number, False, signs, far)
     if back:
-        nose(m, t, end, -1, False, number, last,signs,far)
-    roof(m, t, a, b, i)
+        nose(m, t, end, -1, False, number, last, signs, far)
+    roof(m, t, a, b, i, far)
     low = t.sill - 0.077
     high = t.roof - (0.34 if t.old else 0.22)
     for z, closed in [(a, not front), (b, not back)]:
@@ -615,12 +707,27 @@ def shell(t, i, start, end, far):
     for j, d in enumerate(doors):
         lo, hi = d - t.door_half, d + t.door_half
         assert first < lo and hi < b, (t.code, i, first, d, hi, b)
-        side(m, t, 1, first, lo, number, lead and j == 0,far)
+        side(m, t, 1, first, lo, number, lead and j == 0, far)
         if far:
-            m.rect((t.width,(h+low)/2,d),REV_Z,Y,hi-lo,h-low,RUBBER)
-            for s in (-1,1):
-                m.rect((t.width+.008,(low+t.belt)/2,d+s*t.door_half/2),REV_Z,Y,t.door_half-.05,t.belt-low,t.red)
-                m.rect((t.width+.008,(h+t.belt)/2,d+s*t.door_half/2),REV_Z,Y,t.door_half-.05,h-t.belt-.08,TINT)
+            m.rect((t.width, (h + low) / 2, d), REV_Z, Y, hi - lo, h - low, RUBBER)
+            for s in (-1, 1):
+                y = 0.65 if t.ulf else low
+                m.rect(
+                    (t.width + 0.008, (y + t.belt) / 2, d + s * t.door_half / 2),
+                    REV_Z,
+                    Y,
+                    t.door_half - 0.05,
+                    t.belt - y,
+                    t.red,
+                )
+                m.rect(
+                    (t.width + 0.008, (h + t.belt) / 2, d + s * t.door_half / 2),
+                    REV_Z,
+                    Y,
+                    t.door_half - 0.05,
+                    h - t.belt - 0.08,
+                    TINT,
+                )
         else:
             entrance(m, t, d)
         m.rect((t.width, (h + high) / 2, d), REV_Z, Y, hi - lo, high - h, IVORY if t.old else BLACK)
@@ -629,29 +736,29 @@ def shell(t, i, start, end, far):
         if (i == 1 and j == 0 and not t.old) or (not i and j == 1):
             cy = 2.90 if t.old else 2.558
             m.rect((t.width + 0.018, cy, d), REV_Z, Y, 1.21, 0.193, BLACK, 0.028)
-            for destination,label in zip(signs,DESTINATIONS):
-                destination.text((t.width+.028,cy,d),REV_Z,Y,1.14,.11,"1  "+label, AMBER)
+            for destination, label in zip(signs, DESTINATIONS):
+                destination.text((t.width + 0.028, cy, d), REV_Z, Y, 1.14, 0.11, "1  " + label, AMBER)
         first = hi
-    side(m, t, 1, first, b, number,far=far)
+    side(m, t, 1, first, b, number, far=far)
     if lead:
-        side(m, t, -1, a, 1.928, number, True,far)
-        side(m, t, -1, 1.928, b, number,far=far)
+        side(m, t, -1, a, 1.928, number, True, far)
+        side(m, t, -1, 1.928, b, number, far=far)
     else:
-        side(m, t, -1, a, b, number,far=far)
+        side(m, t, -1, a, b, number, far=far)
     if far:
-        return m.save(f"{t.code}-fern-{i+1}")
-    part = {"start":start,"end":end,"shell":m.save(f"{t.code}-kasten-{i+1}")}
+        return m.save(f"{t.code}-fern-{i + 1}")
+    part = {"start": start, "end": end, "shell": m.save(f"{t.code}-kasten-{i + 1}")}
     if signs[0].data:
-        part["destination"] = [sign.save(f"{t.code}-ziel-{i+1}-{j}") for j,sign in enumerate(signs)]
+        part["destination"] = [sign.save(f"{t.code}-ziel-{i + 1}-{j}") for j, sign in enumerate(signs)]
     return part
 
 
 def generate(t):
     parts = []
-    for i,(a,b,u,v) in enumerate(t.sections):
-        part = shell(t,i,a,b,False)
-        part["guides"]=(u,v)
-        part["distant"]=shell(t,i,a,b,True)
+    for i, (a, b, u, v) in enumerate(t.sections):
+        part = shell(t, i, a, b, False)
+        part["guides"] = (u, v)
+        part["distant"] = shell(t, i, a, b, True)
         parts.append(part)
     coupling = connection(t, False)
     connections = [coupling] * (len(parts) - 1)

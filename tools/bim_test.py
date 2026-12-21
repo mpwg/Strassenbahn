@@ -42,12 +42,36 @@ class Paket(unittest.TestCase):
             for door in car["doors"]:
                 self.assertTrue(any(s["start"] + 0.55 < door < s["end"] - 0.55 for s in car["sections"]))
             for part in car["sections"]:
-                self.assertTrue(all(-0.001 <= v[2] <= length + 0.001 for v in self.mesh(part["shell"])))
+                for path in [part["shell"], part["distant"], *part.get("destination", ())]:
+                    self.assertTrue(all(-0.001 <= v[2] <= length + 0.001 for v in self.mesh(path)))
+
+    def test_dachanschluss(self):
+        """Am Ende des Bugs treffen die Zwischenpunkte der Traufe auf das gleiche Profil."""
+        for car in self.cars:
+            for field in ("shell", "distant"):
+                head = self.mesh(car["sections"][0][field])
+                for side in (-1, 1):
+                    for inset in (0.016, 0.058):
+                        before, after = [], []
+                        for i in range(0, len(head), 3):
+                            triangle = head[i : i + 3]
+                            for x, y, z, *_ in triangle:
+                                if (
+                                    abs(x * side - car["half_width"] + inset) < 0.001
+                                    and abs(z - 0.805) < 0.001
+                                    and y > 2.75
+                                ):
+                                    if any(v[2] < 0.8 for v in triangle):
+                                        before.append(y)
+                                    if any(v[2] > 0.81 for v in triangle):
+                                        after.append(y)
+                        self.assertTrue(before and after, car["cab"])
+                        self.assertAlmostEqual(max(before), max(after), places=4)
 
     def test_tueranzeige_auf_dem_pult(self):
         for car in self.cars:
             xs = [v[0] for v in self.mesh(car["lamp"])]
-            self.assertGreater(max(xs)-min(xs),.1, "Türrückmeldung außerhalb des Tasters fehlt")
+            self.assertGreater(max(xs) - min(xs), 0.1, "Türrückmeldung außerhalb des Tasters fehlt")
 
     def test_verglasung_im_rahmen(self):
         """Die Schicht im Wageninneren darf nicht vor der Außenwand liegen."""
@@ -55,10 +79,10 @@ class Paket(unittest.TestCase):
             shells = [v for part in car["sections"] for v in self.mesh(part["shell"])]
             side = [v for v in shells if v[6] >> 24 == 22 and abs(v[3]) > 0.99]
             self.assertTrue(side, car["cab"])
-            self.assertTrue(any(abs(p[0]) < car["half_width"]-0.045 for p in side))
-            self.assertTrue(any(abs(p[0]) > car["half_width"]-0.025 for p in side))
-            self.assertTrue(all(abs(p[7]-p[2]) < .001 and abs(p[8]-p[1]) < .001 for p in side))
-            self.assertTrue(any(v[6] >> 24 == 22 and v[2] < .6 and abs(v[5]) > .9 for v in shells))
+            self.assertTrue(any(abs(p[0]) < car["half_width"] - 0.045 for p in side))
+            self.assertTrue(any(abs(p[0]) > car["half_width"] - 0.025 for p in side))
+            self.assertTrue(all(abs(p[7] - p[2]) < 0.001 and abs(p[8] - p[1]) < 0.001 for p in side))
+            self.assertTrue(any(v[6] >> 24 == 22 and v[2] < 0.6 and abs(v[5]) > 0.9 for v in shells))
             for door in car["door"]["leaves"]:
                 self.assertTrue(any(v[6] >> 24 == 22 for v in self.mesh(door)))
 
