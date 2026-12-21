@@ -4,7 +4,7 @@ struct Camera {
     vp:mat4x4f, inv:mat4x4f, light:mat4x4f, eye:vec4f, sun:vec4f,
     stop:vec4f, zone:vec4f, prev:mat4x4f, screen:vec4f, options:vec4f,
     daylight:vec4f, ground:vec4f, sky:vec4f, asphalt:vec4f, granite:vec4f,
-    paving:vec4f, approaching:vec4f, boarding:vec4f, reflections:vec4f, sway:vec4f
+    paving:vec4f, approaching:vec4f, boarding:vec4f, reflections:vec4f, sway:vec4f, field:vec4f
 }
 @group(0) @binding(0) var<uniform> cam:Camera;
 @group(0) @binding(1) var atlas:texture_2d_array<f32>;
@@ -97,6 +97,16 @@ fn sky_triangle(n:u32,z:f32)->Sky{
     return vec4f(sky_color(normalize(s.ray)),cam.options.w);
 }
 
+// Je ein Farbkanal für jedes Viertel der Karte. Vier texelbreite
+// Überlappungen halten die bilineare Abtastung an den Kachelgrenzen stetig.
+fn ground_light(p:vec2f)->f32{
+    let tile=(p-cam.field.xy)*cam.field.z*2.;
+    if any(tile<vec2f(0.)) || any(tile>=vec2f(2.)) {return 1.;}
+    let uv=(fract(tile)*1016.+4.)/1024.;
+    let shadow=textureSampleLevel(atlas,tiles,uv,14,0.);
+    return shadow[u32(tile.x)+u32(tile.y)*2u];
+}
+
 fn light_level(p:vec3f,n:vec3f)->f32{
     if cam.options.z==0. {return 1.;}
     let proj=cam.light*vec4f(p+n*.058,1.);
@@ -184,9 +194,11 @@ fn surface(i:Pixel)->vec4f {
     let wall=mat==5u || mat==13u;
     let dpdxGrass=dpdx(i.pos.xz)*.29;
     let dpdyGrass=dpdy(i.pos.xz)*.29;
-    let uv=tile_uv(i.pos.xz,mat);
-    let du=tile_uv(dpdx(i.pos.xz),mat);
-    let dv=tile_uv(dpdy(i.pos.xz),mat);
+    let local=mat==16u && any(i.uv!=vec2f(0.));
+    let local_size=vec2f(6.,3.25);
+    let uv=select(tile_uv(i.pos.xz,mat),i.uv/local_size,local);
+    let du=select(tile_uv(dpdx(i.pos.xz),mat),dx/local_size,local);
+    let dv=select(tile_uv(dpdy(i.pos.xz),mat),dy/local_size,local);
     if mat==14u && cam.sun.w==0. {discard;}
     let base=unpack4x8unorm(i.color).bgr;
     var c=base;
@@ -198,7 +210,12 @@ fn surface(i:Pixel)->vec4f {
     let normal=i.normal*inverseSqrt(max(dot(i.normal,i.normal),1e-8));
     let face=select(normal,-normal,dot(dir,normal)>0.);
     let sun=cam.sun.xyz;
-    let vis=light_level(p,face);
+    var vis=light_level(p,face);
+    if p.y<0.44 && cam.sun.w>0. {
+        let ground=ground_light(p.xz);
+        let edge=cam.light*vec4f(p,1.);
+        vis=mix(vis,(ground-.22)*1.24,smoothstep(.72,1.,max(abs(edge.x),abs(edge.y))));
+    }
     var n=face;
     var occlusion=1.;
     var roughness=1.;
@@ -264,6 +281,15 @@ fn surface(i:Pixel)->vec4f {
             c=mix(c,other.rgb*cam.asphalt.rgb,smoothstep(.19,.81,noise(p.xz*.19)));
         }
         c*=.93+.15*aggregate-.14*film;
+        if any(i.uv!=vec2f(0.)) {
+            let ferric=abs(abs(i.uv.y)-.718);
+            let dust=(1.-smoothstep(.07,.34,ferric))*(.4+wetness);
+            let damp=noise(i.uv*vec2f(.32,1.30))*.5+aggregate*.33+grain3*.17;
+            c*=mix(vec3f(1.),vec3f(.83,.74,.67),dust)*(.82+.34*damp);
+            let fracture=abs(noise(i.uv*vec2f(.81,1.28))+.023*aggregate-.38);
+            let split=1.-smoothstep(.001,.010,fracture);
+            c*=1.-.33*split*(1.-smoothstep(4.,21.,d))*smoothstep(.42,.73,damp);
+        }
         if cam.approaching.w>0. && d<72. {
             // Entlang der Fahrbahn statt relativ zum Bildschirm. In der Ferne
             // verschwinden feine Reparaturnähte vor den breiten Rollspuren.
@@ -358,6 +384,26 @@ fn surface(i:Pixel)->vec4f {
         let dry=smoothstep(.55,.85,cover);
         let tint=mix(vec3f(.63,.70,.64),vec3f(.99,.83,.80),dry);
         c=mix(c,meadow,.86)*tint*(.81+.38*cover);
+    }
+    if mat==22u {
+        // Spiegelung an gewölbten Fenstern. Die Himmelslinie wandert mit
+        // dem Blick, die feinen Regenläufe bleiben auf der Scheibe.
+        let streak=noise(i.uv*vec2f(24.,1.35));
+        let stain=noise(i.uv*2.7)*.8+streak*.2;
+        let r=normalize(reflection+vec3f(.01*(stain-.5),.016*sin(i.uv.x*3.1),0.));
+        let angle=atan2(r.x,r.z);
+        let uv_city=vec2f(angle*6.4+dot(p.xz,vec2f(.08,.14)),r.y*8.+p.y*.19);
+        let skyline=.19+.36*noise(vec2f(floor(uv_city.x*.31),1.));
+        let sky=sky_color(r);
+        let facade=textureSampleLevel(atlas,tiles,uv_city*vec2f(1.,-1.),4,atlas_level(3.+log2(max(1.,d*.13))));
+        let stone=mix(vec3f(.55,.53,.45),facade.rgb,facade.a);
+        let litblock=stone*stone*(.22+.78*noise(vec2f(floor(uv_city.x*.31),5.)));
+        let env=mix(litblock,sky,smoothstep(skyline-.04,skyline+.04,r.y));
+        let lower=mix(vec3f(.081,.087,.09),env,smoothstep(-.37,.03,r.y));
+        let clarity=.94-.13*stain;
+        emit+=lower*(.16+.48*fresnel)*clarity;
+        emit+=vis*pow(spec,360.)*light_color*2.3;
+        c*=.72+streak*.055;
     }
     if mat==4u {
         emit+=glazing(reflection,p)*(.22+.53*fresnel);
@@ -463,10 +509,17 @@ struct TabletPixel {
     if mat==2u || mat==16u || mat==3u || mat==15u {
         let road=select(cam.granite.rgb,cam.asphalt.rgb,mat==2u);
         let tint=select(road,base*cam.paving.rgb,mat==3u || mat==15u);
-        return TabletPixel(clip,tile_uv(p.xz,mat),color,tint*tint*light,p,select(1,0,mat==2u));
+        let coord=select(tile_uv(p.xz,mat),uv/vec2f(6.,3.25),mat==16u && any(uv!=vec2f(0.)));
+        return TabletPixel(clip,coord,color,tint*tint*light,p,select(1,0,mat==2u));
     }
 
     var extra=vec3f(0.);
+    if mat==22u{
+        let r=reflect(normalize(offset),face);
+        let fresnel=pow(1.-clamp(-dot(normalize(offset),face),0.,1.),4.);
+        extra=mix(vec3f(.03,.034,.039),vec3f(.16,.21,.26),smoothstep(.06,.46,r.y))*(.74+1.5*fresnel);
+        light*=.66;
+    }
     if mat==4u || mat==9u || mat==10u {
         extra=vec3f(.12,.17,.22)*(.35+.65*max(face.y,0.));
     }
@@ -494,7 +547,8 @@ struct TabletPixel {
         let p=i.air_or_ground;
         let offset=p-cam.eye.xyz;
         let d=length(offset);
-        var lit=tex.rgb*tex.rgb*i.light;
+        let sun=ground_light(p.xz);
+        var lit=tex.rgb*tex.rgb*i.light*mix(vec3f(.08,.17,.30),vec3f(1.),sun);
         if mat==2u || mat==16u {lit=stop_area(lit,p.xz,d);}
         let fog=1.-exp(-cam.daylight.w*dot(offset,offset));
         lit=mix(lit,vec3f(.46,.59,.77),fog);
@@ -547,7 +601,7 @@ struct TabletPixel {
     let direct=cam.daylight.rgb*sun*light_level(p,face);
     var lit=color*color*(ambient+direct);
     if mat==1u {lit=base*base*(.87+1.9*max(base.r,base.g));}
-    if mat==4u || mat==9u || mat==10u {
+    if mat==4u || mat==9u || mat==10u || mat==22u {
         lit+=vec3f(.12,.17,.22)*(.35+.65*max(face.y,0.));
     }
     if road {lit=stop_area(lit,p.xz,distance_to_eye);}

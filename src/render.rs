@@ -31,7 +31,7 @@ use wgpu::{util::DeviceExt, *};
 
 const HDR: TextureFormat = TextureFormat::Rgba16Float;
 const DEPTH: TextureFormat = TextureFormat::Depth32Float;
-type SceneUniform = [[f32; 4]; 32];
+type SceneUniform = [[f32; 4]; 33];
 
 pub struct View {
     pub eye: Vec3,
@@ -754,7 +754,13 @@ impl Renderer {
         let unit = 2. / self.effects.shadow.max(1) as f32;
         let offset = (light.w_axis.truncate() / unit).round() * unit - light.w_axis.truncate();
         let light = Mat4::from_translation(offset.with_z(0.)) * light;
-        let mut matrix = SceneUniform::default();
+        let mut matrix: SceneUniform = [[0.; 4]; 33];
+        let field = &self.lighting.bodenschatten;
+        matrix[32] = field
+            .ursprung
+            .extend(field.breite.recip())
+            .extend(0.)
+            .to_array();
         matrix[0..4].copy_from_slice(&render_vp.to_cols_array_2d());
         matrix[4..8].copy_from_slice(&render_vp.inverse().to_cols_array_2d());
         matrix[8..12].copy_from_slice(&light.to_cols_array_2d());

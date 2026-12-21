@@ -12,7 +12,7 @@ use zune_jpeg::{JpegDecoder, zune_core::bytestream::ZCursor};
 const SIZE: usize = 1024;
 const COLOR_LAYERS: usize = 11;
 const SURFACE_LAYERS: usize = 3;
-const LAYERS: usize = COLOR_LAYERS + SURFACE_LAYERS;
+const LAYERS: usize = COLOR_LAYERS + SURFACE_LAYERS + 1;
 type Pixel = [u8; 4];
 
 fn upload_size(platform: Platform) -> usize {
@@ -192,6 +192,10 @@ fn load(size: usize) -> Result<Vec<Pixel>> {
     for layer in &layers[..SURFACE_LAYERS] {
         mipmaps(relief(layer)?, &mut atlas, size);
     }
+    let shadows = Light::load()?.bodenschatten;
+    let map =
+        png_layer(&shadows.datei).with_context(|| format!("Bodenschatten „{}“", shadows.datei))?;
+    mipmaps(map, &mut atlas, size);
     Ok(atlas)
 }
 
@@ -297,10 +301,18 @@ struct LightingVariant {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub(super) struct GroundLight {
+    datei: String,
+    pub ursprung: Vec2,
+    pub breite: f32,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Light {
     ultra: Option<LightingVariant>,
     particles: Option<Particles>,
     pub sun: Vec3,
+    pub bodenschatten: GroundLight,
     direct: Vec3,
     ground: Vec3,
     sky: Vec3,
@@ -326,6 +338,8 @@ impl Light {
         let mut data: Self = assets::load_json("material/licht.json")?;
         ensure!(
             data.sun.y > 0.
+                && data.bodenschatten.breite > 0.
+                && data.bodenschatten.ursprung.is_finite()
                 && data.sun.cross(Vec3::Y).length() > 0.01
                 && data.puddles.x < data.puddles.y
                 && data.haze >= 0.
@@ -366,8 +380,8 @@ impl Light {
             self.asphalt.extend(wet.x),
             self.granite.extend(wet.y),
             self.paving.extend(self.relief.z),
-            self.approaching.extend(v.map_or(0., |v| v.wear.x)),
-            self.boarding.extend(v.map_or(0., |v| v.wear.y)),
+            self.approaching.extend(v.map_or(0.55, |v| v.wear.x)),
+            self.boarding.extend(v.map_or(0.33, |v| v.wear.y)),
             v.map_or(self.reflections, |v| v.reflections).extend(0.),
         ]
         .map(|v| v.to_array())
