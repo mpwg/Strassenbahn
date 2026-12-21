@@ -3,7 +3,7 @@ use super::*;
 
 fn visible(m: &Mesh, origin: Vec3, ray: Vec3, limit: f32) -> bool {
     // Möller-Trumbore ohne Rückseitenfilter, wie der Renderer.
-    m.vertices.chunks_exact(3).any(|tri| {
+    m.vertices.as_chunks::<3>().0.iter().any(|tri| {
         let a = Vec3::from(tri[0].position);
         let b = Vec3::from(tri[1].position) - a;
         let c = Vec3::from(tri[2].position) - a;

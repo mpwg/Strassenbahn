@@ -6,9 +6,6 @@ edition = "2024"
 license = "AGPL-3.0-or-later"
 publish = false
 
-[features]
-android-messfahrt = ["strassenbahn/android-messfahrt"]
-
 [lib]
 crate-type = ["cdylib"]
 test = false

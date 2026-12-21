@@ -48,8 +48,6 @@ debug = false
 [lints.rust]
 unsafe_code = "forbid"
 
-[features]
-android-messfahrt = []
 [workspace]
 members = ["crates/apple-gpu", "crates/android"]
 resolver = "3"

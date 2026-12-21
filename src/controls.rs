@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use crate::game::{Direction, Input};
 use glam::Vec2;
-#[cfg(target_os = "android")]
-use std::collections::HashMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use winit::{event::TouchPhase, keyboard::KeyCode};
 
 #[derive(Default)]
@@ -86,42 +84,11 @@ impl Controls {
         }
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use KeyCode::*;
-    #[test]
-    fn forward_key_is_a_single_switch_action() {
-        let mut c = Controls::default();
-        c.command(ArrowUp);
-        let i = c.input();
-        assert_eq!(i.turn, Some(Direction::Straight));
-        assert_eq!(i.throttle, 0.);
-        assert_eq!(c.input().turn, None);
-    }
-    #[test]
-    fn tapping_a_switch_while_braking_and_looking_around() {
-        let mut c = Controls::default();
-        c.touch(0, Some(KeyS), Vec2::ZERO, TouchPhase::Started);
-        c.touch(1, Some(ArrowLeft), Vec2::ZERO, TouchPhase::Started);
-        c.touch(2, None, Vec2::ZERO, TouchPhase::Started);
-        c.touch(2, None, Vec2::new(100., 50.), TouchPhase::Moved);
-        let i = c.input();
-        assert_eq!(i.brake, 1.);
-        assert_eq!(i.turn, Some(Direction::Left));
-        assert!(c.look.x.abs() > 0.05);
-        c.clear();
-        assert_eq!(c.input().brake, 0.);
-        assert_eq!(c.look, Vec2::ZERO);
-    }
-}
 #[cfg(not(target_os = "android"))]
 use sdl3::{
     gamepad::{Axis, Button, Gamepad},
     joystick::JoystickId,
 };
-#[cfg(not(target_os = "android"))]
-use std::collections::HashMap;
 #[cfg(not(target_os = "android"))]
 impl Controls {
     fn controller_button(button: Button, paused: bool) -> Option<KeyCode> {
@@ -277,5 +244,35 @@ impl Pad {
             }
         }
         actions
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use KeyCode::*;
+    #[test]
+    fn forward_key_is_a_single_switch_action() {
+        let mut c = Controls::default();
+        c.command(ArrowUp);
+        let i = c.input();
+        assert_eq!(i.turn, Some(Direction::Straight));
+        assert_eq!(i.throttle, 0.);
+        assert_eq!(c.input().turn, None);
+    }
+    #[test]
+    fn tapping_a_switch_while_braking_and_looking_around() {
+        let mut c = Controls::default();
+        c.touch(0, Some(KeyS), Vec2::ZERO, TouchPhase::Started);
+        c.touch(1, Some(ArrowLeft), Vec2::ZERO, TouchPhase::Started);
+        c.touch(2, None, Vec2::ZERO, TouchPhase::Started);
+        c.touch(2, None, Vec2::new(100., 50.), TouchPhase::Moved);
+        let i = c.input();
+        assert_eq!(i.brake, 1.);
+        assert_eq!(i.turn, Some(Direction::Left));
+        assert!(c.look.x.abs() > 0.05);
+        c.clear();
+        assert_eq!(c.input().brake, 0.);
+        assert_eq!(c.look, Vec2::ZERO);
     }
 }

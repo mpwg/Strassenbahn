@@ -6,7 +6,7 @@ mod quality;
 mod tablet;
 #[cfg(target_os = "android")]
 pub use tablet::TabletBudget;
-#[cfg(any(test, all(target_os = "android", feature = "android-messfahrt")))]
+#[cfg(test)]
 pub use tablet::target_fps;
 mod targets;
 #[path = "render/portable.rs"]
@@ -54,7 +54,7 @@ impl View {
         (axis, relative)
     }
 
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(target_os = "android")]
     fn tablet_view(&self, size: [u32; 2], effects: Effects) -> Option<crate::mesh::MeshView> {
         use crate::mesh::{Frustum, MeshView};
         // Verdeckte Objekte können in Schattenkarten und Spiegelungen sichtbar sein.
@@ -608,7 +608,7 @@ impl Renderer {
         self.effects.distance = metres;
     }
 
-    #[cfg(all(target_os = "android", feature = "android-messfahrt"))]
+    #[cfg(target_os = "android")]
     pub fn view_distance(&self) -> u32 {
         self.effects.distance
     }

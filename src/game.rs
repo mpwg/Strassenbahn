@@ -197,7 +197,7 @@ impl Game {
             if key.assist {
                 let limit = (5.4 * d.max(0.)).sqrt();
                 self.speed = self.speed.min(limit);
-                if d >= 0. && d < 0.1 {
+                if (0.0..0.1).contains(&d) {
                     self.s = r.at[self.next];
                     self.speed = 0.;
                 }

@@ -7,7 +7,7 @@ use super::quality::Platform;
 const DISTANCES: [f32; 3] = [400., 320., 240.];
 const RADII: [f32; 3] = [120., 88., 56.];
 
-#[cfg(any(test, feature = "android-messfahrt"))]
+#[cfg(test)]
 pub fn target_fps() -> f32 {
     target_for(Platform::current())
 }

@@ -106,9 +106,7 @@ impl Screen {
             if !play.keys.paused && !play.game.finished {
                 let distance = self.tablet.observe(elapsed);
                 self.gfx.detail_radius = self.tablet.detail_radius;
-                {
-                    self.gfx.set_view_distance(distance);
-                }
+                self.gfx.set_view_distance(distance);
             }
             return;
         }
