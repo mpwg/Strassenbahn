@@ -18,6 +18,10 @@ type Surface = Vec<[Vec2; 3]>;
 #[derive(Deserialize)]
 struct City {
     replaced: Vec<usize>,
+    fronts: Vec<(usize, usize, f32)>,
+    lights: Vec<[Vec2; 2]>,
+    benches: Vec<[Vec2; 2]>,
+    lanes: Vec<[Vec2; 2]>,
     paving: Surface,
     rails: Surface,
     parking: Surface,
@@ -37,6 +41,9 @@ struct Landmark {
 struct Scene {
     landmarks: Vec<Landmark>,
     city: City,
+    style: haus::Style,
+    bench: Model,
+    lamp: Model,
     crowns: Vec<Model>,
     compact: Vec<Model>,
     trunk: Model,
@@ -63,6 +70,9 @@ impl Scene {
         Ok(Self {
             landmarks: assets::load_json("wien/denkmaeler.json")?,
             city,
+            style: haus::Style::load()?,
+            bench: Model::load("wien/bank-kompakt.mesh")?,
+            lamp: Model::load("wien/laterne.mesh")?,
             crowns,
             compact,
             trunk: Model::load("wien/stamm.mesh")?,
@@ -156,6 +166,16 @@ fn terrain(m: &mut Mesh, r: &Route, city: &City) {
             0x877b6b,
         );
     }
+    for &[a, b] in &city.lanes {
+        let x = (b - a).normalize_or_zero().perp() * 0.066;
+        m.quad(
+            xyz(a - x, -0.004),
+            xyz(b - x, -0.004),
+            xyz(b + x, -0.004),
+            xyz(a + x, -0.004),
+            0xe2dfd2,
+        );
+    }
     for &[a, b] in &r.curbs {
         let x = (b - a).normalize_or_zero().perp() * 0.13;
         m.quad(
@@ -171,7 +191,17 @@ fn terrain(m: &mut Mesh, r: &Route, city: &City) {
 pub fn build(m: &mut Mesh, r: &Route, tablet: bool) {
     let scene = scene().expect("Stadt Wien");
     terrain(m, r, &scene.city);
-    haus::build(m, r, &scene.city.replaced);
+    scene.style.build(m, r, &scene.city, tablet);
+    for (model, items) in [
+        (&scene.bench, &scene.city.benches),
+        (&scene.lamp, &scene.city.lights),
+    ] {
+        for &[origin, axis] in items {
+            let pose = Mat4::from_translation(xyz(origin, 0.))
+                * Mat4::from_rotation_y(-axis.y.atan2(axis.x));
+            model.place(m, pose);
+        }
+    }
     for landmark in &scene.landmarks {
         m.vertices.extend_from_slice(&landmark.file.vertices);
     }

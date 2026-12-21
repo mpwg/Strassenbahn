@@ -247,6 +247,86 @@ def avenue(data, line):
     return dimensions
 
 
+def facades(data,line,replaced):
+    """Prüfung der Sicht von der Straße vor der Erzeugung von Geschäftslokalen."""
+    buildings = [sh.Polygon(h["base"]) for h in data["buildings"]]
+    walls = sh.STRtree(buildings)
+    result = []
+    for i,base in enumerate(buildings):
+        if i in replaced or base.distance(line)>72 or data["buildings"][i]["height"]<6.5:
+            continue
+        coords = np.array(base.exterior.coords)
+        winding = 1 if base.exterior.is_ccw else -1
+        for j,(a,b) in enumerate(zip(coords,coords[1:])):
+            mid = (a+b)/2
+            w=np.linalg.norm(a-b)
+            if w<4.2:
+                continue
+            root = sh.Point(mid)
+            offset = line.project(root)
+            axis = -winding * (b-a) / w
+            outward = np.array([-axis[1],axis[0]])
+            if root.distance(line)>75:
+                continue
+            if len(walls.query(sh.Point(mid+outward*0.4),predicate='within')):
+                continue
+            for shift in [0,-26,26,-54,54]:
+                center = np.array(line.interpolate(max(0,offset+shift)).coords[0])
+                if np.dot(outward,center-mid) < .24*w:
+                    continue
+                if not len(walls.query(sh.LineString([mid+.28*outward,center]),predicate='intersects')):
+                    result.append([i,j,round(root.distance(line),1)])
+                    break
+    return result
+
+
+def lights(data,line,paved):
+    trees=sh.STRtree([sh.Point(p) for p in data["trees"]])
+    lamps=[]
+    benches=[]
+    walls=sh.STRtree([sh.Polygon(h["base"]) for h in data["buildings"]])
+    sh.prepare(paved)
+    for i,s in enumerate(np.arange(4,line.length-2,17)):
+        p=np.array(line.interpolate(s).coords[0])
+        v=np.array(line.interpolate(s+1).coords[0])-p
+        right=np.array([-v[1],v[0]])
+        side = 1 if i%2 else -1
+        for d in [7,8,10,12,16,19,21,24,27]:
+            q=p+side*d*right
+            obj=sh.Point(q)
+            if paved.intersects(obj.buffer(0.42)) or len(trees.query(obj,predicate='dwithin',distance=1.5)) or len(walls.query(obj,predicate='dwithin',distance=2.1)):
+                continue
+            lamps.append([q.round(2).tolist(),(-side*right).round(3).tolist()])
+            if i%4==1:
+                seat = obj.buffer(1.15)
+                if not paved.intersects(seat) and not len(trees.query(obj,predicate='dwithin',distance=2)):
+                    benches.append([q.round(2).tolist(),(-side*v).round(3).tolist()])
+                    lamps.pop()
+            break
+    return lamps,benches
+
+
+def lanes(line,road):
+    """Unterbrochene Linien zwischen den Fahrstreifen am Ring."""
+    result = []
+    for s in np.arange(0,line.length-5,8):
+        p,q=sh.get_coordinates(line.interpolate([s,s+3]))
+        f=(q-p)/np.linalg.norm(q-p)
+        right=np.array([-f[1],f[0]])
+        for direction in [-1,1]:
+            cross=sh.LineString([p,p+direction*right*30])
+            for sec in sh.get_parts(cross.intersection(road)):
+                if not 6.05 < sec.length < 14:
+                    continue
+                count=round(sec.length/3.3)
+                for k in range(1,count):
+                    start=np.array(sec.interpolate(k/count,normalized=True).coords[0])
+                    end=start+(q-p)
+                    if road.covers(sh.LineString([start,end])):
+                        result.append(np.round([start,end],2).tolist())
+    return result
+
+
 def main():
     data = track()
     line = sh.LineString(data["route"])
@@ -261,6 +341,9 @@ def main():
     from wien_modelle import import_models
     tiles = [a["MZK1000"] for _,a in layer("MZKBLATT1000OGD",line.buffer(265))]
     city["replaced"] = import_models(ASSETS, tiles, ORIGIN, fetch, codes)
+    city["fronts"] = facades(data,line,set(city["replaced"]))
+    city["lights"],city["benches"] = lights(data,line,paved)
+    city["lanes"] = lanes(line,sh.union_all(sh.polygons(data["road"])))
     print({k:len(v) for k,v in data.items()}, {k:len(v) for k,v in city.items()})
     dump(ASSETS / "ring.json",data)
     dump(ASSETS / "wien/stadt.json",city)
