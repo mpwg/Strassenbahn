@@ -2,7 +2,7 @@
 //! Ringstraße und Franz-Josefs-Kai. Sämtliche Kartendaten liegen in Weltmetern vor.
 use crate::{
     assets,
-    mesh::{ASPHALT, GLASS, Mesh, PAVING, xyz},
+    mesh::{ASPHALT, Mesh, PAVING, xyz},
     model::Model,
     route::Route,
 };
@@ -211,7 +211,7 @@ fn terrain(m: &mut Mesh, r: &Route, city: &City) {
     paint(m, &city.paving, -0.018, PAVING | 0xe9e5dd);
     paint(m, &city.grass, -0.018, 0x07778c52);
     paint(m, &city.zebra, 0., 0xe9e7db);
-    paint(m, &city.water, -1.32, GLASS | 0x406d72);
+    paint(m, &city.water, -1.32, 0x1737646b);
     strasse::railing(m, &city.bank);
     strasse::lights(m, &city.signals);
     for &[a, b] in &city.lanes {

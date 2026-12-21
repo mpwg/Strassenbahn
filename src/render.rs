@@ -790,6 +790,7 @@ impl Renderer {
             self.effects.distance as f32,
         ];
         matrix[22..31].copy_from_slice(&self.lighting.uniforms(self.quality == Quality::Ultra));
+        matrix[31][3] = self.scene_time;
         if self.effects.relief {
             matrix[30][3] = self.lighting.depth;
             matrix[31] = self.lighting.sway.extend(self.scene_time).to_array();

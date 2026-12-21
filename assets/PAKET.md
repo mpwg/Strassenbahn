@@ -7,10 +7,14 @@ Das Spiel lädt alle Dateien aus demselben Paket. Für eigene Varianten den voll
 [paket.json](paket.json) enthält `format` 2, `spiel` mit dem Wert `strassenbahn` und `strecke` als Pfad relativ zum Paket. Absolute Pfade und übergeordnete Verzeichnisse sind unzulässig.
 
 - [Wien](wien/QUELLEN.md) umfasst die Achse, Haltestellen, Straßendreiecke, Gebäude und Bäume. Die zehn Namen, ihre Reihenfolge, die Wagenanzeigen und die Sprachdateien gehören zusammen. Die sechs Weichenpositionen sind Meter entlang der Strecke ab Beginn der Achse, einschließlich des Vorlaufs an der Oper. Die gewerteten Richtungen sind für diese Linie in `Game::required` hinterlegt.
-- [Gleisprofil](bahn/profil.json) beschreibt die Schienenbänder als linke und rechte Querposition relativ zum Schienenmittelpunkt, Höhe und Farbe. Die Profilblöcke enthalten X, Y, Z, Breite, Höhe, Tiefe und Farbe. Die Möbel verwenden eine Modelldatei, X, Z und Drehwinkel. [Abzweige](bahn/abzweige.json) und [Fahrspuren](bahn/spuren.json) entstehen mit `tools/gleis.py`.
+- [Gleisprofil, Fahrleitung, Gegenkurse und Federung](bahn/README.md) beschreiben den Gleisbau und die bewegliche Stadt. Jedes Schienenband hat zwei Querpositionen ab der Fahrkante, zwei Höhen und eine Farbe. [Abzweige](bahn/abzweige.json) und [Fahrspuren](bahn/spuren.json) entstehen mit `tools/gleis.py`.
 - Die [Garnituren](bim/README.md) bestehen aus getrennten starren und beweglichen Baugruppen. Jeder Wagenkasten folgt dem Gleis an zwei Führungspunkten. Die Fahrerposition gehört zum vordersten Wagenkasten.
 - [Fahrgeräusche und Ansagen](ton/README.md) sind lokale PCM-Dateien. Der Mixer verwendet die im Fahrzeug hinterlegten Radabstände.
 - [Fahrgäste und Autos](leben/LIZENZEN.md) verwenden hierarchische Baugruppen mit Animationsachsen, Nah- und Fernstufen.
+
+## Beleuchtung
+
+Die Sonne in [licht.json](material/licht.json) legt auch die Schatten am Boden fest. Nach Änderungen an Sonne, Gebäuden, Bäumen oder Gleisbauten berechnet `cargo run --release --example sonne` die Datei `material/ringlicht.png` aus den Stadtdreiecken. Die vier Farbkanäle speichern die vier Quadranten mit überlappenden Rändern. Ursprung und Breite stehen unter `bodenschatten` in Metern. Die Mobilgrafik nutzt das Feld für Straßen und Gehsteige, die Mac-Grafik ergänzt damit die Schatten im Fernbereich. Quellen wie bei der [Stadtgeometrie](wien/QUELLEN.md).
 
 ## Geometrie
 

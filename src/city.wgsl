@@ -75,9 +75,9 @@ fn sky_color(dir:vec3f)->vec3f{
     let s=max(dot(dir,cam.sun.xyz),0.);
     let rays=dir.xz/max(h+.085,.02)*vec2f(2.42,3.8);
     let density=noise(rays)*.56+noise(rays*2.35)*.27+noise(rays*6.2)*.12+noise(rays*12.)*.05;
-    let cloud=smoothstep(.52,.77,density);
-    let blue=mix(vec3f(1.43,1.31,1.14),vec3f(.077,.29,.61),pow(h,.32));
-    let white=mix(vec3f(.56,.64,.78),vec3f(1.88,1.76,1.54),density);
+    let cloud=smoothstep(.54,.765,density);
+    let blue=mix(vec3f(1.25,1.25,1.20),vec3f(.048,.205,.48),pow(h,.19));
+    let white=mix(vec3f(.47,.59,.79),vec3f(2.40,2.25,2.10),smoothstep(.48,.83,density));
     let sun=vec3f(1.,.72,.38)*(pow(s,9.)*.8+pow(s,85.)*2.+pow(s,2200.)*9.+smoothstep(.99989,.99998,s)*42.);
     return mix(blue,white,cloud)+sun*(1.-cloud*.7);
 }
@@ -214,7 +214,7 @@ fn surface(i:Pixel)->vec4f {
     if p.y<0.44 && cam.sun.w>0. {
         let ground=ground_light(p.xz);
         let edge=cam.light*vec4f(p,1.);
-        vis=mix(vis,(ground-.22)*1.24,smoothstep(.72,1.,max(abs(edge.x),abs(edge.y))));
+        vis=mix(vis,clamp((ground-.22)*1.24,0.,1.),smoothstep(.72,1.,max(abs(edge.x),abs(edge.y))));
     }
     var n=face;
     var occlusion=1.;
@@ -354,10 +354,15 @@ fn surface(i:Pixel)->vec4f {
         c*=.69+.38*noise(canopy*1.6)+.28*leaves;
         let backlight=pow(max(0.,dot(sun,dir)),2.)*vis;
         light+=vec3f(.62,.49,.18)*(.22+.39*vis+backlight)*(1.-.6*facing);
-        if mat==6u {c=mix(c,vec3f(.20,.29,.145),.42);}
+        if mat==6u {c=mix(c,vec3f(.26,.31,.16),.42);}
+        // Die Unterseite der Krone liegt im kühlen Licht der Straße.
+        let canopy_light=smoothstep(2.6,10.5,p.y+1.6*noise(p.xz*.6));
+        let leaf_luma=dot(c,vec3f(.26,.61,.13));
+        c=mix(c,vec3f(leaf_luma),.27);
+        c*=mix(vec3f(.72,.74,.92),vec3f(1.17,.92,.89),canopy_light);
         if mat==8u {
             let tone=mix(vec3f(1.04,1.,.88),vec3f(.87,.99,1.11),noise(p.xz*.19));
-            c*=mix(leaf.rgb,vec3f(.87,.91,.78),.39)*tone*1.09;
+            c*=mix(leaf.rgb,vec3f(.87,.91,.78),.42)*tone*1.04;
             light+=vec3f(.085,.10,.065)*smoothstep(2.,11.,p.y);
         }
     }
@@ -404,6 +409,21 @@ fn surface(i:Pixel)->vec4f {
         emit+=lower*(.16+.48*fresnel)*clarity;
         emit+=vis*pow(spec,360.)*light_color*2.3;
         c*=.72+streak*.055;
+    }
+    if mat==23u {
+        // Gegenläufige kurze Wellen auf dem Donaukanal. Feinste Kräuselung
+        // verschwindet mit dem Pixelabstand, die Reflexe bleiben in Bewegung.
+        let t=cam.sway.w;
+        let q=vec2f(dot(p.xz,vec2f(.77,.64)),dot(p.xz,vec2f(-.64,.77)));
+        let coarse=noise(q*vec2f(.67,2.8)-vec2f(t*.74,t*.31))-.5;
+        let fine=(noise(q*vec2f(2.6,7.)+vec2f(-t*1.65,t*.54))-.5)*(1.-smoothstep(25.,118.,d));
+        let ripple=normalize(vec3f(.17*coarse+.07*fine,1.,.28*coarse+.24*fine));
+        let reflected=reflect(dir,ripple);
+        let glint=pow(max(0.,dot(half_vector,ripple)),270.);
+        let bank=vec3f(.052,.098,.091);
+        let shimmer=mix(bank,sky_color(reflected),smoothstep(.02,.23,reflected.y));
+        emit=shimmer*(.08+.39*fresnel)+vis*light_color*glint*.93;
+        light*=.6+.32*coarse;
     }
     if mat==4u {
         emit+=glazing(reflection,p)*(.22+.53*fresnel);
@@ -474,7 +494,7 @@ fn mobile_grade(color:vec3f)->vec4f {
 }
 
 fn mobile_sky_color(height:f32)->vec3f {
-    return mix(vec3f(.91,.97,1.08),vec3f(.13,.36,.67),sqrt(clamp(height,0.,1.)));
+    return mix(vec3f(.96,1.02,1.16),vec3f(.042,.23,.55),pow(clamp(height,0.,1.),.29));
 }
 
 @fragment fn sky_mobile(s:Sky)->@location(0) vec4f {
@@ -514,6 +534,13 @@ struct TabletPixel {
     }
 
     var extra=vec3f(0.);
+    if mat==8u || mat==6u {
+        light*=mix(vec3f(.67,.61,.94),vec3f(1.17,.83,.97),smoothstep(2.4,11.,p.y));
+    }
+    if mat==23u {
+        extra=vec3f(.04,.087,.119);
+        light*=.62;
+    }
     if mat==22u{
         let r=reflect(normalize(offset),face);
         let fresnel=pow(1.-clamp(-dot(normalize(offset),face),0.,1.),4.);
