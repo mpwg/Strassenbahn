@@ -53,6 +53,10 @@ python3 tools/paket_macos.py
 
 Ohne `--fenster` startet die Mac-App im Vollbild. `--touch` zeigt auch am Mac die Tablet-Bedienung. `--bilder aufnahmen` rendert die vier Fahrten ohne Spielfenster. `--testfahrt` öffnet das Spielfenster, misst nach 81 Aufwärmbildern 400 Bildintervalle und beendet sich. Die Messung erfasst die Übergabe der Bilder, die tatsächliche Displayausgabe kann abweichen.
 
+### Vorher und nachher vergleichen
+
+Mit der früheren App zuerst `--bilder aufnahmen/vorher` ausführen und mit der neuen App `--bilder aufnahmen`. Die frühere App braucht jeweils die zugehörigen Ressourcen. Kopiere anschließend [die Vergleichsseite](tools/vergleich.html) nach `aufnahmen/Vergleich.html` und öffne sie im Browser. Die Galerie verwendet nur die lokalen Bilder. Zum Vergleichen die Trennlinie ziehen. Mit ← und → wechselst du zwischen 15 Szenen, solange der Regler keinen Tastaturfokus hat. Im selben Ordner findest du zusätzliche Aufnahmen ohne Anzeigen, darunter `Gegenkurs.png` und `Foto-Staatsoper.png`.
+
 ## Android
 
 Das ARM64-Paket liegt unter `target/android/strassenbahn-arm64.apk`. Es braucht Android ab Version 9, Vulkan und Multitouch. Die App hat die eigene Kennung `xyz.gehri.strassenbahn`. Der Paketbau verwendet ein JDK mit Java-17-Unterstützung, das Android SDK unter `ANDROID_HOME`, Build Tools 37.0.0, Plattform android-37.2 und das NDK 30.0.16248370 oder `ANDROID_NDK_HOME`. Auf Linux ist zusätzlich rsvg-convert nötig.

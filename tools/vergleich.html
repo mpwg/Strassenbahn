@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de-AT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Straßenbahn · Vergleichsfahrt durch Wien</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--papier:#f8f6f0;--rot:#c91b37;--tinte:#122234;--grau:#586371;--schnitt:43%}
+body{margin:0;color:var(--tinte);background:var(--papier);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(97vw,1580px,calc((100svh - 192px)*16/9));min-width:min(97vw,720px);margin:0 auto 12px}
+header,footer,nav,.modes,.line{display:flex;gap:12px;align-items:center}
+header,footer{justify-content:space-between;padding:18px 0}
+.line{gap:16px}
+.line b{font-size:30px;font-weight:550;display:grid;place-items:center;width:54px;height:53px;color:white;background:var(--rot);border-radius:11px}
+small{font-size:11px;font-weight:650;letter-spacing:.115em;text-transform:uppercase;color:var(--grau)}
+h1{font-size:clamp(21px,2.1vw,30px);letter-spacing:-.03em;margin:2px 0 0;line-height:1.04}
+figure{margin:0;position:relative;overflow:hidden;background:var(--tinte);aspect-ratio:16/9;border-radius:12px;isolation:isolate}
+figure img,figure input{position:absolute;width:100%;height:100%;margin:0;inset:0}
+figure img{object-fit:contain;user-select:none;pointer-events:none}
+#alt{clip-path:inset(0 calc(100% - var(--schnitt)) 0 0)}
+figure input{cursor:ew-resize;opacity:0;z-index:2;touch-action:pan-y}
+figure:focus-within{outline:3px solid var(--rot);outline-offset:3px}
+#griff{position:absolute;inset:0 auto 0 var(--schnitt);width:3px;transform:translateX(-50%);background:white;box-shadow:0 0 6px #0006;pointer-events:none}
+#griff span{display:grid;place-items:center;position:absolute;top:50%;transform:translate(-47%,-50%);width:46px;height:46px;color:var(--tinte);background:white;box-shadow:0 2px 12px #0004;border-radius:50%;font-size:24px;font-weight:600}
+button,select{font:inherit;font-weight:540;border:none;color:inherit;background:transparent;cursor:pointer}
+button{border-radius:9px;padding:10px 15px}
+button:focus-visible,select:focus-visible{outline:3px solid #247aa4;outline-offset:3px}
+button:hover{background:#dce1e4}
+button[aria-pressed=true]{background:var(--tinte);color:white}
+.modes{background:#e8e9e9;gap:3px;padding:4px;border-radius:12px;font-size:14px}
+nav button,select{background:#e8e9e9}
+nav button{line-height:1;font-size:22px;padding:9px 14px}
+nav span{font-variant-numeric:tabular-nums;font-size:14px;min-width:52px;text-align:center}
+select{max-width:31vw;padding:9px;border-radius:8px;font-size:14px}
+footer p{font-size:14px;line-height:1.4;margin:0;color:var(--grau)}
+#hinweis{font-size:13px;margin:0;color:var(--grau);text-align:center}
+@media(max-width:780px){
+ main{width:94vw;min-width:0}header,footer{flex-wrap:wrap;gap:12px;padding:14px 0}
+ .line b{width:44px;height:44px;font-size:26px}.modes{font-size:13px}button{padding:9px}
+ footer p{order:3;flex:0 0 100%}select{max-width:46vw}nav{gap:4px}
+ nav button{padding:9px 12px}#hinweis{text-align:left}
+}
+</style>
+<main>
+<header>
+ <div class="line"><b>1</b><div><small>Straßenbahn · Wien</small><h1 aria-live="polite"></h1></div></div>
+ <div class="modes" role="group" aria-label="Ansicht">
+  <button data-x="100">Vorher</button><button data-x="43">Vergleich</button><button data-x="0">Jetzt</button>
+ </div>
+</header>
+<figure>
+ <img id="neu" alt="">
+ <img id="alt" alt="">
+ <div id="griff"><span>↔</span></div>
+ <input type="range" min="0" max="100" value="43" aria-label="Anteil des früheren Bildes auf der linken Seite">
+</figure>
+<footer>
+ <nav aria-label="Bild wechseln"><button id="zurueck" aria-label="Vorige Ansicht">←</button><span id="nummer"></span><button id="weiter" aria-label="Nächste Ansicht">→</button></nav>
+ <p id="detail" aria-live="polite"></p>
+ <select aria-label="Ansicht auswählen"></select>
+</footer>
+<p id="hinweis">Links siehst du die frühere Fassung, rechts die neue. Ziehe die Trennlinie durchs Bild.</p>
+</main>
+<script>
+const bilder=[
+ ["Staatsoper","Staatsoper","Achte auf die Loggia, die Figuren und die Bögen hinter der Bim."],
+ ["Kabine-3","Flexity · Führerstand","Die Instrumente bleiben frei. Auf der rechten Seite siehst du den Gehsteig."],
+ ["Fahrt-1","Vor dem Parlament","Ein Gegenkurs nähert sich auf dem linken Gleis."],
+ ["Parlament","Parlament","Giebel, Säulen und Fassaden folgen dem Vorbild am Ring."],
+ ["Burgtheater","Burgtheater","Schau auf die Galerie, die Fensterrahmen und die Plakate."],
+ ["Fahrt-0","Burgring","Die Baumkronen, parkenden Autos und Fußwege säumen den Ring."],
+ ["Weiche","Weiche · Tablet-Ansicht","Die Richtungstasten bleiben erreichbar. Die Anzeige lässt den Tacho frei."],
+ ["Seitenblick","Blick nach rechts","Der Führerstand lässt sich mit Maus, Stick oder Finger drehen."],
+ ["Auswahl","Flexity · Außenansicht","Die Scheiben und die Dachkanten spiegeln das Licht."],
+ ["Kabine-0","E2 · Führerstand","Vergleiche das Fahrpult und die Gleise vor dem Wagen."],
+ ["Kabine-1","ULF A · Führerstand","Auf dem Gegengleis kommt die nächste Bim."],
+ ["Kabine-2","ULF B · Führerstand","Die Anzeigen sind an den oberen Bildrand gewandert."],
+ ["Schottentor","Schottentor","Die Aufhängungen der Oberleitung folgen dem Gleisbogen."],
+ ["Donaukanal","Donaukanal","Licht und Spiegelungen brechen sich an der Wasseroberfläche."],
+ ["Urania","Julius-Raab-Platz","Die letzte Haltestelle liegt bei der Urania."]
+];
+const get=s=>document.querySelector(s), regler=get("input"), auswahl=get("select");
+const tasten=[...document.querySelectorAll("[data-x]")];
+let index=0;
+function teile(anteil){
+ const x=Number(anteil);
+ regler.value=x;
+ document.documentElement.style.setProperty("--schnitt",x+"%");
+ get("#griff").hidden=x===0||x===100;
+ regler.setAttribute("aria-valuetext",x+" Prozent vorher, "+(100-x)+" Prozent jetzt");
+ tasten.forEach(t=>t.setAttribute("aria-pressed",Number(t.dataset.x)===(x===0||x===100?x:43)));
+}
+function wahl(n){
+ index=(n+bilder.length)%bilder.length;
+ const [datei,titel,text]=bilder[index];
+ get("h1").textContent=titel;
+ get("#detail").textContent=text;
+ get("#nummer").textContent=String(index+1).padStart(2,"0")+" / "+bilder.length;
+ for(const [id,pfad,label] of [["#alt","vorher/","Vorher"],["#neu","","Jetzt"]]){
+   const bild=get(id);
+   bild.src=pfad+datei+".png";
+   bild.alt=titel+" · "+label;
+ }
+ auswahl.selectedIndex=index;
+}
+bilder.forEach(([,titel],i)=>auswahl.add(new Option(titel,i)));
+auswahl.onchange=()=>wahl(auswahl.selectedIndex);
+get("#zurueck").onclick=()=>wahl(index-1);
+get("#weiter").onclick=()=>wahl(index+1);
+tasten.forEach(t=>t.onclick=()=>teile(t.dataset.x));
+regler.oninput=()=>teile(regler.value);
+document.onkeydown=e=>{
+ if(e.target.matches("input,select")||e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.key==="ArrowLeft")wahl(index-1);
+ if(e.key==="ArrowRight")wahl(index+1);
+};
+wahl(0);
+teile(43);
+</script>
+</html>
