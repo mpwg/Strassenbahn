@@ -74,7 +74,7 @@ class Ring(unittest.TestCase):
             self.assertEqual(size % 108, 0, b["name"])
 
     def test_ringfassaden(self):
-        for name in ("oper", "parlament", "burgtheater"):
+        for name in ("oper", "parlament", "burgtheater", "boerse", "urania"):
             with self.subTest(name=name):
                 data = (ASSETS / "wien" / f"{name}.mesh").read_bytes()
                 # Keine aufgedruckten Wohnhausfenster an den Prunkfassaden.

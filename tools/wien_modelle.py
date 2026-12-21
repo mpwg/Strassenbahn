@@ -87,7 +87,7 @@ def export(data, building, roof):
         windows = (np.ptp(xyz[:, :, 1], axis=1) > 2.8) & (
             np.ptp(uv[:, :, 0], axis=1) > 0.4
         )
-        if building["id"] not in {"100107", "001106", "094287"}:
+        if building["id"] not in {"100107", "001106", "094287", "000983", "103428"}:
             result["color"][windows] = (material << 24) | color
     return result
 

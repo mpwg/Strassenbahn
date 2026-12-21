@@ -198,7 +198,7 @@ PATINA = 0x344A44
 
 
 class Ringfront(Facade):
-    """Gesimse, Fenster und Bildhauerschmuck für die drei Ringfassaden."""
+    """Gesimse, Fenster und Bildhauerschmuck für die Ringfassaden."""
 
     def section(self, x, z, angle, part):
         """Die jeweiligen Fassadenachsen folgen auch der Rundung am Burgtheater."""
@@ -859,13 +859,75 @@ def university():
 
 
 def exchange():
-    f = Facade([-249.45, -1417.65], [-0.824, 0.566])
-    f.stairs(0, 50.84, 27, 2.7, 14)
-    f.arcade(0, 50.4, 2.7, 25, 8.5, 5)
-    f.arcade(0, 50.4, 12.27, 25, 10, 5)
-    for s in [-1, 1]:
-        f.arcade(s * 31.7, 43.4, 5.4, 20.6, 11.8, 5)
-    f.block(0, 25.3, 50.22, 40.4, 0.64, 2.48, WHITE)
+    f = Ringfront([-249.45, -1417.65], [-0.824, 0.566])
+    brick = 0xBC7253
+    f.stairs(0, 51.21, 27, 2.7, 14)
+    f.block(0, 0.01, 49.92, 27.35, 25.89, 0.59, 0xCCBCA4)
+    for k in range(-2, 3):
+        x = k * 5.36
+        f.archway(x, 2.72, 50.31, 4.24, 7.44, True)
+        f.archway(x, 12.41, 50.31, 4.13, 9.52)
+        f.balcony(x, 12.29, 51.21, 4.42, 11)
+        f.roundel(x, 22.72, 50.34, 0.4, STONE, JOINT)
+        f.panel(x, 24.23, 50.38, 4.42, 1.14, 0xBFB29F)
+        for i in range(-3, 4):
+            f.roundel(x + i * 0.61, 24.82, 50.46, 0.29, RIM, JOINT, 8)
+    for k in range(6):
+        x = (k - 2.5) * 5.36
+        for y, h in ((2.67, 7.81), (12.21, 10.81)):
+            f.column(x, y, 51.15, h, 0.55)
+            for i in range(-2, 3):
+                f.panel(x + i * 0.139, y + 0.44, 51.69, 0.035, h - 1.32, 0xAD9E87)
+        f.block(x, 23.04, 50.82, 1.96, 2.72, 1.74, STONE)
+        f.ledge(x, 23.86, 51.15, 2.28, 0.39, 1.84)
+        if k not in (2, 3):
+            f.block(x, 26, 50.28, 1.56, 1.23, 1.82, RIM)
+            f.figure(x, 27.16, 50.44, 2.42, STONE, k % 3 - 1)
+    f.block(0, 10.49, 50.79, 28.96, 1.79, 2.46, RIM)
+    for i in range(-15, 16):
+        f.roundel(i * 0.89, 11.38, 52.07, 0.42, STONE, JOINT, 8)
+    f.ledge(0, 11.96, 51.25, 29.52, 0.38, 2.16)
+    f.ledge(0, 23, 50.77, 29.39, 0.91, 2.01)
+    f.ledge(0, 25.49, 50.73, 29.63, 0.69, 2.11)
+    f.balcony(0, 26.12, 50.39, 29, 60)
+    for i in range(-6, 7):
+        f.block(i * 2.15, 25.22, 51.46, 0.48, 0.42, 0.71, RIM)
+    for s in (-1, 1):
+        for x in (1.84, 4.91):
+            f.arm((s * x, 3.54, 51.43), (s * x, 1.22, 56.72), 0.061, IRON)
+            for u in range(4):
+                f.block(
+                    s * x, 2.7 - u * 0.75, 51.56 + u * 1.72, 0.085, 0.89, 0.085, IRON
+                )
+        x = 17.88 * s
+        f.block(x, 0.02, 48.32, 7.32, 25.87, 0.94, brick)
+        f.ledge(x, 1.21, 48.81, 7.46, 0.6)
+        for y, h in ((1.85, 4.41), (8.28, 2.42), (19.64, 1.71)):
+            f.panel(x, y - 0.22, 48.91, 2.83, h + 0.87, RIM)
+            f.portal(x, y, 49, 1.87, h)
+        f.ledge(x, 11.96, 48.81, 7.42, 0.51)
+        f.archway(x, 12.67, 48.98, 2.27, 5.64)
+        f.gable(x, 18.86, 49.43, 4.39, 1.21)
+        f.balcony(x, 12.48, 49.47, 3.43, 7)
+        for dy in (-1, 1):
+            f.column(x + dy * 1.61, 12.51, 49.21, 6, 0.22)
+        for k in range(33):
+            f.panel(
+                s * 21.05, 0.21 + k * 0.7, 48.93, 0.89 if k % 2 else 1.24, 0.655, RIM
+            )
+        f.ledge(x, 22.97, 48.83, 7.64, 0.92, 1.4)
+        f.ledge(x, 25.49, 48.83, 7.64, 0.61, 1.45)
+        for i in range(5):
+            u = (23.69 + 4.19 * i) * s
+            f.portal(u, 1.83, 43.32, 1.94, 3.26)
+            f.archway(u, 7.28, 43.32, 2.84, 7.61)
+            f.balcony(u, 7.28, 43.87, 3.31, 7)
+            f.column(u - 2.03 * s, 7.15, 43.51, 8.48, 0.26)
+            if i >= 3:
+                f.portal(u, 17.92, 43.32, 1.68, 2.15)
+        for y in (1.13, 6.53, 15.92):
+            f.ledge(s * 31.92, y, 43.26, 21.18, 0.66)
+        f.ledge(s * 37.64, 21.56, 43.31, 9.36, 0.74)
     return f
 
 
@@ -885,17 +947,115 @@ def tower():
 
 
 def urania():
-    f = Facade([1023.35, -1025.92], [0.993, 0.121])
-    f.arcade(4.3, 9.45, 6.03, 31.72, 7.17, 7)
-    f.block(4.3, 19.52, 9.1, 34, 0.5, 1.3, WHITE)
-    f.block(-19, 4.44, 9.2, 34, 0.52, 1.04, WHITE)
+    f = Ringfront([1023.35, -1025.92], [0.993, 0.121])
+    white = 0xF5F1E9
+    metal = 0xB8BDBD
+    graphite = 0x263936
+
+    def casement(g, x, y, z, w, h):
+        g.panel(x, y, z, w, h, graphite)
+        for k in (-1, 1):
+            g.panel(
+                x + k * w * 0.232, y + 0.1, z + 0.037, w * 0.411, h - 0.21, 0x04405763
+            )
+        g.panel(x, y + h * 0.68, z + 0.076, w, 0.087, graphite)
+        g.block(x, y - 0.17, z, w + 0.32, 0.16, 0.44, white)
+
+    # Der niedrige, nach Westen abgerundete Vorbau.
+    f.block(-23.51, 0.01, 9.22, 28.12, 5.23, 0.54, 0x04354A4B)
+    for k in range(17):
+        f.block(-37.45 + 1.74 * k, 0.03, 9.56, 0.087, 5.17, 0.23, metal)
+    for k in range(9):
+        f.panel(-23.51, 4.04 + k * 0.126, 9.74, 27.84, 0.069, graphite)
+    f.block(-23.51, 5.19, 9.25, 28.12, 1.99, 0.63, metal)
+    f.block(-23.51, 7.16, 9.25, 28.12, 0.15, 0.68, 0x64716F)
+    for k in range(18):
+        a = -tau * (k + 0.5) / 36
+        g = Ringfront((0, 0), [1, 0])
+        g.panel(0, 0.04, 0, 1.03, 5.23, 0x04324245 if k in range(5, 13) else STONE)
+        g.block(0, 5.15, 0, 1.06, 2.02, 0.37, metal)
+        g.block(0, 7.15, 0, 1.04, 0.16, 0.42, 0x697778)
+        if 5 <= k < 13:
+            g.panel(0.47, 0.02, 0.08, 0.103, 5.11, white)
+            g.panel(0, 2.73, 0.09, 1, 0.1, white)
+        if 6 <= k < 12:
+            g.lettering(0, 5.74, 0.22, 0.71, 0.87, "URANIA"[11 - k], white)
+        f.section(-37.43 + 5.73 * sin(a), 3.96 + 5.73 * cos(a), a, g)
+    # Wiener Fahne am Vorbau mit weißem Kreuz im roten Schild.
+    f.lathe(-39.54, 10.38, [(0, 0.073), (6.74, 0.073)], 0x8B8A7B)
+    f.panel(-38.91, 2.52, 10.45, 1.21, 4.14, 0xF5F1E8)
+    f.panel(-39.21, 2.52, 10.49, 0.6, 4.14, 0xB62A30)
+    f.panel(-38.91, 4.95, 10.53, 0.81, 0.92, 0x9E282E)
+    f.tri(
+        (-39.315, 4.96, 10.53), (-38.91, 4.68, 10.53), (-38.505, 4.96, 10.53), 0x9E282E
+    )
+    f.panel(-38.91, 4.83, 10.56, 0.127, 1.04, white)
+    f.panel(-38.91, 5.32, 10.56, 0.81, 0.13, white)
+    # Geschwungener Kopf des Altbaus mit Kugel und Pfeilern.
+    for i in range(8):
+        a = -(i + 0.5) * tau / 16
+        g = Ringfront((0, 0), [1, 0])
+        g.block(0, 7.19, -0.75, 3.21, 13.21, 1.42, white)
+        for y, h in ((8.44, 3.37), (13.06, 2.62)):
+            casement(g, 0, y, 0.02, 1.6, h)
+        g.column(-1.48, 7.3, 0.16, 8.79, 0.31, white)
+        g.ledge(0, 16.33, 0.16, 3.18, 0.73, 1.06)
+        g.ledge(0, 20.13, 0.09, 3.21, 0.38, 0.82)
+        if i not in (3, 4):
+            casement(g, 0, 17.46, 0.02, 0.97, 2.23)
+        f.section(-10.89 + 7.92 * sin(a), 7.92 * cos(a), a, g)
+    g = Ringfront((0, 0), [1, 0])
+    g.block(0, 15.82, 0.61, 7.04, 1.17, 1.46, RIM)
+    g.lettering(0, 16.06, 1.39, 5.96, 0.68, "URANIA", 0x784D3C)
+    g.block(0, 17.18, 0, 6.15, 2.89, 0.47, STONE)
+    g.lettering(0, 18.21, 0.27, 2.36, 0.58, "1910", SHADE)
+    f.section(-18.98, 0, -tau / 4, g)
+    f.block(-16.64, 20.45, 0, 3.83, 2.88, 4.61, white)
+    for i in range(3):
+        f.block(-17.23, 23.33 + 0.27 * i, 0, 3.44, 0.24, 3.44, white)
+    f.lathe(
+        -17.23,
+        0,
+        [(24.13, 0), (24.53, 0.83), (25.21, 1.08), (25.96, 0.79), (26.33, 0)],
+        white,
+        14,
+    )
+    for s in (-1, 1):
+        f.lathe(-15, s * 6.46, [(20.43, 0.28), (23.39, 0.03)], white, 6)
+    # Fassadenband an der Uraniastraße.
+    for i in range(10):
+        x = -8.36 + 3.06 * i
+        for y, h in ((1.24, 3.1), (6.11, 4.07), (12.02, 3.54), (17.65, 1.91)):
+            casement(f, x, y, 9.61, 1.61, h)
+        f.block(x - 1.53, 0.1, 9.45, 0.49, 15.86, 0.51, white)
+        f.roundel(x, 10.92, 9.53, 0.39, STONE, JOINT)
+    for y, h in ((0.42, 0.47), (5.09, 0.56), (16.01, 0.87), (19.85, 0.54)):
+        f.ledge(5.07, y, 9.52, 30.81, h, 0.84)
+    f.balcony(5.07, 20.39, 9.58, 30.59, 68)
+    f.block(25.71, 0.03, 8.52, 10.86, 20.19, 1.61, 0xE2DAD0)
+    for y, h in ((0.51, 0.32), (5.16, 0.52), (16.21, 0.56), (20.07, 0.42)):
+        f.ledge(25.71, y, 9.34, 10.87, h)
+    for i in range(3):
+        x = 22.89 + 3.35 * i
+        for y in (1.76, 6.96, 12.41, 17.14):
+            casement(f, x, y, 9.44, 1.47, 2.76)
+    # Kupferkranz und helle Sternwartenkuppel.
+    f.lathe(24, -8, [(27.23, 5.23), (29.15, 5.23), (29.42, 5.44)], 0x516E69, 24)
     f.lathe(
         24,
         -8,
-        [(28.2, 5.14), (30.64, 5.12), (33, 4.47), (34.77, 3), (35.68, 0.64), (35.7, 0)],
-        0x92A49D,
-        20,
+        [
+            (29.39, 5.37),
+            (30.64, 5.17),
+            (33, 4.47),
+            (34.77, 3),
+            (35.68, 0.64),
+            (35.7, 0),
+        ],
+        0xDCE2E0,
+        24,
     )
+    f.block(24, 35.56, -8, 0.92, 0.41, 3, metal)
     return f
 
 
