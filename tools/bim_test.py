@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Prüft die Daten so, wie sie ausgeliefert werden, ohne den Generator zu laden."""
+
 import json
 import math
 import struct
@@ -31,7 +32,7 @@ class Paket(unittest.TestCase):
             self.assertAlmostEqual(max(v[1] for v in shells), 5.60, places=4)
             wheels = self.mesh(car["bogie"])
             for x in (-0.7175, 0.7175):
-                self.assertTrue(any(abs(v[0]-x) < .061 and abs(v[1]-.055) < .001 for v in wheels))
+                self.assertTrue(any(abs(v[0] - x) < 0.061 and abs(v[1] - 0.055) < 0.001 for v in wheels))
 
     def test_ausmasse_und_tuerzuordnung(self):
         """Keine Tür im Gelenk, kein überstehendes Wagenende."""
@@ -39,15 +40,15 @@ class Paket(unittest.TestCase):
             self.assertEqual(len(car["sections"]), count)
             self.assertAlmostEqual(car["length"], length)
             for door in car["doors"]:
-                self.assertTrue(any(s["start"]+.55 < door < s["end"]-.55 for s in car["sections"]))
+                self.assertTrue(any(s["start"] + 0.55 < door < s["end"] - 0.55 for s in car["sections"]))
             for part in car["sections"]:
-                self.assertTrue(all(-.025 <= v[2] <= length+.025 for v in self.mesh(part["shell"])))
+                self.assertTrue(all(-0.025 <= v[2] <= length + 0.025 for v in self.mesh(part["shell"])))
 
     def test_normale_und_flaechen(self):
         """Ungültige Normalen erzeugen auf dem Tablet NaNs in der Beleuchtung."""
         for path in (ASSETS / "bim").glob("*.mesh"):
             for vertex in self.mesh(path):
-                self.assertAlmostEqual(math.hypot(*vertex[3:6]), 1., places=4, msg=path)
+                self.assertAlmostEqual(math.hypot(*vertex[3:6]), 1.0, places=4, msg=path)
 
 
 if __name__ == "__main__":

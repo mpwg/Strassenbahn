@@ -109,6 +109,7 @@
   },
   "cab": "bim/ulf-b-fahrerplatz.mesh",
   "lamp": "bim/ulf-b-kontrolle.mesh",
+  "door_open_color": 33528343,
   "digital": {
     "digits": [
       "bim/ulf-b-tacho-0.mesh",
@@ -123,9 +124,9 @@
       "bim/ulf-b-tacho-9.mesh"
     ],
     "step": [
-      0.078,
-      0,
-      0
+      0.062099999999999995,
+      0.0,
+      0.0
     ]
   }
 }

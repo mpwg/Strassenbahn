@@ -34,6 +34,7 @@ struct Tram {
     door: Door,
     cab: Model,
     lamp: Model,
+    door_open_color: u32,
     dial: Option<Dial>,
     digital: Option<Digital>,
 }
@@ -198,16 +199,27 @@ impl Tram {
         ensure!(
             !self.bogies.is_empty()
                 && self.axle_spacing >= 0.
-                && self.bogies.iter().all(|&d| d > 0. && d < self.length),
+                && self
+                    .bogies
+                    .windows(2)
+                    .all(|d| d[1] - d[0] > self.axle_spacing)
+                && self
+                    .bogies
+                    .iter()
+                    .all(|&d| d > self.axle_spacing * 0.5
+                        && d + self.axle_spacing * 0.5 < self.length),
             "Ungültige Fahrwerke"
         );
         ensure!(
             !self.doors.is_empty()
-                && self.doors.windows(2).all(|d| d[0] < d[1])
                 && self
                     .doors
+                    .windows(2)
+                    .all(|d| d[1] - d[0] >= 2. * self.door.travel)
+                && self.doors.iter().all(|&z| self
+                    .sections
                     .iter()
-                    .all(|&z| self.sections.iter().any(|s| s.contains(z)))
+                    .any(|s| s.start + self.door.travel <= z && z + self.door.travel <= s.end))
                 && self.door.travel > 0.
                 && self.door.lift >= 0.,
             "Tür ohne eindeutigen Anschluss"
@@ -259,11 +271,13 @@ impl Tram {
 
     fn dashboard(&self, m: &mut Mesh, pose: Mat4, open: f32, speed: f32) {
         self.cab.place(m, pose);
-        self.lamp.place_tinted(
-            m,
-            pose,
-            |color| if open > 0.01 { 0x01ff9a17 } else { color },
-        );
+        self.lamp.place_tinted(m, pose, |color| {
+            if open > 0.01 {
+                self.door_open_color
+            } else {
+                color
+            }
+        });
         let kmh = (speed.abs() * 3.6).min(99.);
         if let Some(d) = &self.dial {
             let rotation = Mat4::from_axis_angle(d.axis, kmh * d.radians_per_kmh);

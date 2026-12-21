@@ -123,3 +123,17 @@ fn rotating_in_the_cab_reveals_its_ceiling_and_partition() {
         );
     }
 }
+
+#[test]
+fn rejects_bogies_outside_the_body_and_doors_across_a_bellows() {
+    let mut car = load().unwrap().remove(0);
+    car.bogies.swap(0, 1);
+    assert!(car.verify().is_err());
+    car.bogies.swap(0, 1);
+    let pivot = car.bogies[0];
+    car.bogies[0] = 0.1;
+    assert!(car.verify().is_err());
+    car.bogies[0] = pivot;
+    car.doors[1] = car.sections[0].end - 0.05;
+    assert!(car.verify().is_err());
+}

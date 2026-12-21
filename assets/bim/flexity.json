@@ -85,6 +85,21 @@
   },
   "cab": "bim/flexity-fahrerplatz.mesh",
   "lamp": "bim/flexity-kontrolle.mesh",
+  "door_open_color": 33528343,
+  "dial": {
+    "axis": [
+      -0.0,
+      0.42141040136664804,
+      0.9068700422993367
+    ],
+    "pivot": [
+      0.0,
+      1.5378053790415631,
+      0.7568440889237521
+    ],
+    "radians_per_kmh": -0.05541420375081996,
+    "pointer": "bim/flexity-nadel.mesh"
+  },
   "digital": {
     "digits": [
       "bim/flexity-tacho-0.mesh",
@@ -99,9 +114,9 @@
       "bim/flexity-tacho-9.mesh"
     ],
     "step": [
-      0.078,
-      0,
-      0
+      0.03864,
+      0.0,
+      0.0
     ]
   }
 }

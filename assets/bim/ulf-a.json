@@ -85,23 +85,19 @@
   },
   "cab": "bim/ulf-a-fahrerplatz.mesh",
   "lamp": "bim/ulf-a-kontrolle.mesh",
-  "digital": {
-    "digits": [
-      "bim/ulf-a-tacho-0.mesh",
-      "bim/ulf-a-tacho-1.mesh",
-      "bim/ulf-a-tacho-2.mesh",
-      "bim/ulf-a-tacho-3.mesh",
-      "bim/ulf-a-tacho-4.mesh",
-      "bim/ulf-a-tacho-5.mesh",
-      "bim/ulf-a-tacho-6.mesh",
-      "bim/ulf-a-tacho-7.mesh",
-      "bim/ulf-a-tacho-8.mesh",
-      "bim/ulf-a-tacho-9.mesh"
+  "door_open_color": 33528343,
+  "dial": {
+    "axis": [
+      -0.0,
+      0.5354158160111833,
+      0.8445886004233533
     ],
-    "step": [
-      0.078,
-      0,
-      0
-    ]
+    "pivot": [
+      -0.129,
+      1.4709817427598664,
+      0.6979434645211124
+    ],
+    "radians_per_kmh": -0.05541420375081996,
+    "pointer": "bim/ulf-a-nadel.mesh"
   }
 }

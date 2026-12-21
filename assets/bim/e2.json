@@ -68,23 +68,19 @@
   },
   "cab": "bim/e2-fahrerplatz.mesh",
   "lamp": "bim/e2-kontrolle.mesh",
-  "digital": {
-    "digits": [
-      "bim/e2-tacho-0.mesh",
-      "bim/e2-tacho-1.mesh",
-      "bim/e2-tacho-2.mesh",
-      "bim/e2-tacho-3.mesh",
-      "bim/e2-tacho-4.mesh",
-      "bim/e2-tacho-5.mesh",
-      "bim/e2-tacho-6.mesh",
-      "bim/e2-tacho-7.mesh",
-      "bim/e2-tacho-8.mesh",
-      "bim/e2-tacho-9.mesh"
+  "door_open_color": 33528343,
+  "dial": {
+    "axis": [
+      -0.0,
+      0.5354158160111833,
+      0.8445886004233533
     ],
-    "step": [
-      0.078,
-      0,
-      0
-    ]
+    "pivot": [
+      -0.115,
+      1.828312913753516,
+      0.5559747017612803
+    ],
+    "radians_per_kmh": -0.05541420375081996,
+    "pointer": "bim/e2-nadel.mesh"
   }
 }
