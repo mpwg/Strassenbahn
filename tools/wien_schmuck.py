@@ -1,10 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Zusätzliche Bauteile im lokalen Koordinatensystem der vermessenen Hauptfronten."""
 
+import json
 from math import cos, sin, tau
+from pathlib import Path
 
 import numpy as np
 
+FONT = json.loads(
+    (Path(__file__).resolve().parents[1] / "assets/haus/schrift.json").read_text()
+)
 LIMESTONE = 0xEBDECA
 WHITE = 0xF5EFE1
 BRONZE = 0x42625B
@@ -119,7 +124,7 @@ class Facade:
             )
         self.block(x, y + height + 0.16, z - 0.19, width + 1, 0.38, 2.2, WHITE)
 
-    def statue(self, x, y, z, h, color):
+    def statue(self, x, y, z, h, color, sides=8):
         self.lathe(
             x,
             z,
@@ -138,6 +143,7 @@ class Facade:
                 ]
             ],
             color,
+            sides,
         )
 
     def flag(self, x, y, z, width, height, europe=False):
@@ -182,47 +188,340 @@ class Facade:
             self.block(x, 0, z + i * 0.43, w, h * (1 - i / n), 0.43, LIMESTONE)
 
 
+# Sandstein im Licht, unter dem Gesims und in den Laibungen.
+STONE = 0xD6C8B2
+RIM = 0xF1E8D6
+JOINT = 0x95816B
+SHADE = 0x69594C
+DARK = 0x231F20
+PATINA = 0x344A44
+
+
+class Ringfront(Facade):
+    """Gesimse, Fenster und Bildhauerschmuck für die drei Ringfassaden."""
+
+    def section(self, x, z, angle, part):
+        """Die jeweiligen Fassadenachsen folgen auch der Rundung am Burgtheater."""
+        a, b = cos(angle), sin(angle)
+        for tri in part.faces:
+            self.faces.append(
+                [(x + a * u + b * w, v, z - b * u + a * w) for u, v, w in tri]
+            )
+        self.colors.extend(part.colors)
+
+    def panel(self, x, y, z, w, h, color):
+        l, r = x - w / 2, x + w / 2
+        self.quad((l, y, z), (r, y, z), (r, y + h, z), (l, y + h, z), color)
+
+    def lettering(self, x, y, z, w, h, text, color):
+        du, dv = w / (len(text) * 6 - 1), h / 7
+        for i, letter in enumerate(text):
+            for j, bits in enumerate(FONT.get(letter, [])):
+                for k in range(7):
+                    if bits & 1 << k:
+                        self.panel(
+                            x - w / 2 + (i * 6 + j + 0.5) * du,
+                            y + (6 - k) * dv,
+                            z,
+                            du,
+                            dv,
+                            color,
+                        )
+
+    def roundel(self, x, y, z, r, stone, inner, n=12):
+        def p(i, rad, d):
+            return x + rad * cos(tau * i / n), y + rad * sin(tau * i / n), z + d
+
+        for i in range(n):
+            a, b = p(i, r * 0.76, 0.09), p(i + 1, r * 0.76, 0.09)
+            self.tri((x, y, z + 0.03), a, b, inner)
+            self.quad(a, p(i, r, 0), p(i + 1, r, 0), b, stone)
+
+    def ledge(self, x, y, z, w, h, d=0.54):
+        self.panel(x, y - h * 0.39, z + 0.05, w, h * 0.64, JOINT)
+        self.block(x, y, z, w, h * 0.7, d, STONE)
+        self.block(x, y + h * 0.7, z, w + 0.14, h * 0.3, d + 0.24, RIM)
+
+    def column(self, x, y, z, h, r, stone=RIM):
+        capital = y + h - r * 1.35
+        self.lathe(
+            x,
+            z,
+            [
+                (y, r * 1.42),
+                (y + r * 0.4, r * 1.42),
+                (y + r * 0.7, r),
+                (capital, r * 0.85),
+                (capital + r * 0.14, r * 1.13),
+                (capital + r * 0.3, r * 0.94),
+                (y + h, r * 1.47),
+            ],
+            stone,
+            7,
+        )
+        self.block(x, y + h - r * 0.18, z, r * 3.1, r * 0.34, r * 3.1, stone)
+
+    def balcony(self, x, y, z, w, n):
+        self.panel(x, y, z - 0.12, w, 0.76, SHADE)
+        for i in range(n):
+            u = x + w * ((i + 0.5) / n - 0.5)
+            self.quad(
+                (u - 0.17, y, z),
+                (u + 0.17, y, z),
+                (u + 0.08, y + 0.52, z),
+                (u - 0.08, y + 0.52, z),
+                STONE,
+            )
+            self.quad(
+                (u - 0.08, y + 0.52, z),
+                (u + 0.08, y + 0.52, z),
+                (u + 0.17, y + 0.83, z),
+                (u - 0.17, y + 0.83, z),
+                RIM,
+            )
+        self.block(x, y + 0.78, z, w, 0.16, 0.45, RIM)
+
+    def archway(self, x, y, z, w, h, recess=False):
+        """Rundbogen mit zurückgesetztem Scheitel und abgesetzten Keilsteinen."""
+        r = w * 0.5
+        cy = y + h - r
+        col = 0x1B191B if recess else 0x283037
+        self.panel(x, y, z, w, cy - y, col)
+
+        def p(i, rad, d):
+            a = tau * i / 28
+            return x + cos(a) * rad, cy + sin(a) * rad, z + d
+
+        for i in range(14):
+            a, b = p(i, r, 0), p(i + 1, r, 0)
+            self.tri((x, cy, z), a, b, col)
+            c, d = p(i, r, 0.42), p(i + 1, r, 0.42)
+            self.quad(a, c, d, b, SHADE)
+            self.quad(
+                c,
+                p(i, r + 0.19, 0.53),
+                p(i + 1, r + 0.19, 0.53),
+                d,
+                STONE if i % 2 else RIM,
+            )
+            self.quad(
+                p(i, r + 0.19, 0.53),
+                p(i, r + 0.36, 0.18),
+                p(i + 1, r + 0.36, 0.18),
+                p(i + 1, r + 0.19, 0.53),
+                JOINT,
+            )
+        for s in (-1, 1):
+            u = x + s * r
+            self.quad((u, y, z), (u, cy, z), (u, cy, z + 0.46), (u, y, z + 0.46), SHADE)
+            self.panel(u + s * 0.09, y, z + 0.45, 0.18, cy - y, STONE)
+        if recess:
+            self.panel(x, y, z + 0.04, w * 0.71, cy - y - 0.32, 0x382F2C)
+            for s in (-1, 1):
+                self.panel(
+                    x + s * w * 0.16,
+                    y + 0.14,
+                    z + 0.08,
+                    w * 0.28,
+                    cy - y - 0.83,
+                    0x221D1C,
+                )
+                self.roundel(
+                    x + s * 0.18, cy - 0.21, z + 0.1, 0.071, 0xCF9863, 0x01F8D28B, 6
+                )
+        else:
+            self.panel(x, y, z + 0.04, w, 0.14, IRON)
+            self.panel(x, y, z + 0.07, 0.11, h, 0x52362A)
+            self.panel(x, cy - 0.08, z + 0.07, w, 0.16, 0x513A30)
+            self.panel(x, cy - (cy - y) * 0.34, z + 0.07, w, 0.11, 0x594338)
+            for s in (-1, 1):
+                self.panel(x + s * r * 0.69, y, z + 0.05, 0.06, cy - y, 0x7B6250)
+
+    def portal(self, x, y, z, w, h):
+        self.panel(x, y, z, w + 0.34, h + 0.3, SHADE)
+        self.panel(x, y + 0.08, z + 0.05, w, h, 0x483126)
+        for i in (-1, 1):
+            self.panel(
+                x + i * w * 0.236, y + 0.19, z + 0.08, w * 0.418, h - 0.27, 0x04333B41
+            )
+            self.panel(
+                x + i * w * 0.236, y + h * 0.65, z + 0.15, w * 0.45, 0.09, 0x996E49
+            )
+        self.block(x, y + h + 0.21, z, w + 0.64, 0.18, 0.62, RIM)
+
+    def gable(self, x, y, z, w, h):
+        for d, shade, scale in ((0, RIM, 1), (0.1, JOINT, 0.82), (0.18, STONE, 0.66)):
+            r = w * scale / 2
+            self.tri(
+                (x - r, y, z + d), (x + r, y, z + d), (x, y + h * scale, z + d), shade
+            )
+        self.block(x, y - 0.16, z, w + 0.25, 0.22, 0.68, RIM)
+
+    def arm(self, a, b, r, color):
+        # Plakative Silhouetten der Figuren aus schrägen, verjüngten Gliedmaßen.
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l = max(0.01, (dx * dx + dy * dy) ** 0.5)
+
+        def pt(p, i, size):
+            q = cos(tau * i / 5) * size / l
+            return p[0] - dy * q, p[1] + dx * q, p[2] + sin(tau * i / 5) * size
+
+        for i in range(5):
+            self.quad(
+                pt(a, i, r),
+                pt(b, i, r * 0.67),
+                pt(b, i + 1, r * 0.67),
+                pt(a, i + 1, r),
+                color,
+            )
+
+    def figure(self, x, y, z, h, color, pose=1):
+        self.statue(x, y, z, h, color, 5 if h < 3 else 8)
+        for s in (-1, 1):
+            a = (x + s * h * 0.081, y + h * 0.71, z)
+            b = (x + s * h * 0.166, y + h * (0.76 if pose == s else 0.55), z + h * 0.03)
+            c = (
+                b[0] + s * h * 0.04,
+                b[1] + h * (0.23 if pose == s else -0.14),
+                z + h * 0.12,
+            )
+            self.arm(a, b, h * 0.049, color)
+            self.arm(b, c, h * 0.041, color)
+
+    def horse(self, x, y, z, s, winged=False):
+        def p(u, v, d=0):
+            return (x + s * u, y + v, z + d)
+
+        self.arm(p(-1.06, 1.42), p(0.83, 1.74), 0.61, PATINA)
+        self.arm(p(0.72, 1.7), p(1, 2.59), 0.43, PATINA)
+        self.arm(p(0.94, 2.62), p(1.69, 2.34), 0.28, PATINA)
+        self.arm(p(-1.08, 1.62), p(-1.66, 0.47), 0.18, PATINA)
+        for t in (-1, 1):
+            for i in (-1, 1):
+                knee = p(0.99 * i + 0.23 * t, 0.82 + 0.31 * i, t * 0.24)
+                self.arm(p(0.87 * i, 1.46, t * 0.23), knee, 0.2, PATINA)
+                self.arm(knee, p(i + 0.64 * t, 0.05, t * 0.26), 0.125, PATINA)
+            if winged:
+                for i in range(4):
+                    self.tri(
+                        p(0, 1.71, t * 0.36),
+                        p(-2 + i * 0.33, 2.04 + i * 0.33, t * 0.85),
+                        p(-1 + i * 0.36, 2.09 + i * 0.28, t * 0.74),
+                        BRONZE,
+                    )
+        self.figure(x, y + 1.88, z, 1.96, PATINA, s)
+
+    def lantern(self, x, z):
+        self.lathe(
+            x,
+            z,
+            [(0, 0.31), (0.48, 0.31), (0.74, 0.16), (3.33, 0.095), (3.56, 0.18)],
+            0x293535,
+        )
+        self.block(x, 3.33, z, 1.36, 0.09, 0.13, 0x293535)
+        for k in (-1, 0, 1):
+            y = 3.38 if k else 3.8
+            self.lathe(
+                x + k * 0.58,
+                z,
+                [(y, 0), (y + 0.14, 0.22), (y + 0.33, 0.2), (y + 0.42, 0)],
+                0xFFF9E4,
+            )
+
+    def panels(self, x, z, w, h):
+        self.block(x, 0, z, w, h, 0.5, STONE)
+        for i in range(1, int(h / 0.58)):
+            self.panel(x, i * 0.58, z + 0.27, w, 0.032, JOINT)
+
+
 def opera():
-    f = Facade([-69.65, -105.28], [0.949, 0.316])
-    f.block(0, 0, 59.94, 40.5, 18.75, 1.14, 0xCEBA9E)
-    f.arcade(0, 60.57, 0, 31.8, 7.2, 5)
-    for k in range(-19, 20):
-        f.block(k, 7.94, 61.83, 0.21, 0.53, 0.27, 0xD4BEA0)
-        f.block(k, 17.92, 61.16, 0.27, 0.39, 0.51, 0xD4BEA0)
-    f.arcade(0, 60.57, 8.35, 31.8, 9.3, 5)
-    f.block(0, 7.8, 60.92, 42.4, 0.51, 1.8, LIMESTONE)
-    f.block(0, 18.56, 60, 41.5, 0.4, 2.57, LIMESTONE)
+    f = Ringfront([-69.65, -105.28], [0.949, 0.316])
+    f.block(0, 0, 59.94, 40.5, 18.75, 1.14, 0xC5B297)
     for k in range(-2, 3):
         x = k * 6.36
-        f.block(x, 8.12, 61.03, 1.12, 1.36, 1.14, 0xAC9D8F)
-        f.statue(x, 9.48, 61.02, 3.54, BRONZE)
-        f.block(x, 0, 60.8, 4.0, 3.8, 0.22, 0x49332C)
-        for u in [-1, 1]:
-            f.block(x + u, 0, 60.95, 1.64, 3.35, 0.2, WINDOW)
-    for side in [-1, 1]:
-        x = side * 18
-        f.block(x, 0, 60.65, 3.83, 18.65, 0.43, 0xD3BD9E)
-        f.block(x, 18.9, 59.96, 3.69, 1.04, 2.45, LIMESTONE)
-        f.statue(x, 19.94, 60, 3.2, BRONZE)
-        for v in [-1, 1]:
-            f.tri(
-                (x, 21.5, 60),
-                (x + v * 1.65, 23.7, 59.27),
-                (x + v * 0.74, 21.1, 59),
-                BRONZE,
+        f.archway(x, 0.14, 60.57, 4.78, 5.92, True)
+        f.roundel(x, 6.99, 60.58, 0.49, RIM, SHADE)
+        f.roundel(x, 6.99, 60.67, 0.24, STONE, JOINT)
+        f.archway(x, 8.07, 60.57, 5.13, 8.17, True)
+        f.balcony(x, 8.12, 61.35, 5.51, 12)
+        f.block(x, 8.13, 61.51, 1.19, 1.16, 1.19, JOINT)
+        f.figure(x, 9.29, 61.5, 3.21, PATINA, 1 if k % 2 else 0)
+        f.panel(x, 16.84, 60.57, 5.71, 1.02, JOINT)
+        for j in range(-4, 5):
+            f.roundel(x + j * 0.6, 17.35, 60.6, 0.295, STONE, SHADE, 8)
+    for k in range(6):
+        x = (k - 2.5) * 6.36
+        for y, h, w in [
+            (0, 3.9, 1.59),
+            (4, 2.5, 0.76),
+            (6.43, 1.7, 0.58),
+            (8.11, 5.68, 1.19),
+            (13.8, 2.7, 0.48),
+            (16.52, 1.48, 0.78),
+        ]:
+            f.block(x, y, 60.91, w, h, 0.97, STONE)
+        for y in (0.22, 0.73, 3.61, 6.04, 8.88, 11.67, 13.43, 17.78):
+            f.block(x, y, 60.96, 1.76, 0.18, 1.18, RIM)
+        for y in (1, 9.36):
+            f.panel(x, y, 61.42, 0.77, 2.08, 0xB9AA98)
+    for y, h in ((0, 0.17), (6.29, 0.17), (7.63, 0.58), (16.44, 0.22), (18, 0.87)):
+        f.ledge(0, y, 61, 41.01, h, 1.55)
+    f.balcony(0, 18.84, 60.85, 34, 81)
+    for k in range(-26, 27):
+        f.block(k * 0.77, 17.83, 61.37, 0.27, 0.39, 0.78, STONE)
+    f.panel(0, 19, 60.31, 13.52, 3.89, 0xC3B398)
+    for k in range(-2, 3):
+        f.archway(k * 2.35, 19.65, 60.39, 1.6, 2.76)
+    f.ledge(0, 22.69, 60.41, 13.8, 0.46)
+    for s in (-1, 1):
+        x = s * 18.14
+        f.panels(x, 60.61, 3.98, 18.06)
+        for u in (-1, 1):
+            f.column(x + u * 1.74, 0, 61.15, 7.63, 0.31)
+            f.column(x + u * 1.74, 8.14, 61.15, 8.39, 0.27)
+        f.panel(x, 1.08, 60.92, 2.71, 4.83, 0xBEAB90)
+        f.panel(x, 1.33, 60.96, 2.36, 4.32, 0xD9CBB5)
+        f.flag(x, 3.4, 61.47, 1.29, 2.45)
+        f.roundel(x, 14.58, 60.93, 1.12, RIM, SHADE)
+        f.roundel(x, 14.58, 61.05, 0.64, STONE, JOINT)
+        f.panel(x, 9.32, 60.97, 1.17, 3.11, RIM)
+        f.panel(x, 10.32, 60.99, 2.27, 1.07, RIM)
+        f.figure(x, 9.67, 61.18, 2.35, JOINT, 0)
+        f.block(x, 18.86, 60, 3.84, 1.29, 2.45, STONE)
+        f.ledge(x, 20.06, 60, 4, 0.29, 2.44)
+        f.horse(x, 20.31, 60, s, True)
+        # Über Eck geführte Loggia und seitliche Trakte an den Brunnen.
+        for side in (True, False):
+            length = 45.4 if side else 10
+            count = 9 if side else 2
+            g = Ringfront((0, 0), [1, 0])
+            g.block(0, 0, -0.55, length, 16.49, 1, 0xC9B89F)
+            for k in range(count):
+                u = (k + 0.5 - count / 2) * length / count
+                g.archway(u, 0.18, 0, 3.37, 5.46, True)
+                g.portal(u, 8.86, 0, 2.38, 4)
+                g.roundel(u, 13.89, 0.01, 0.76, RIM, JOINT)
+            for i in range(count + 1):
+                g.column((i - count / 2) * length / count, 0, 0.06, 15.77, 0.25)
+            for y in (6.11, 7.91, 14.97, 15.99):
+                g.ledge(0, y, 0.09, length, 0.38)
+            f.section(
+                29.43 * s if side else 24.44 * s,
+                30.06 if side else 52.76,
+                s * tau / 4 if side else 0,
+                g,
             )
-        f.flag(x, 12.12, 60.94, 2.1, 6.4)
-        f.block(x, 2.34, 60.96, 2.57, 3.54, 0.12, 0x4F3B32)
-        f.block(x, 2.55, 61.04, 2.22, 3.12, 0.08, 0x95313A)
-        for row in range(4):
-            f.block(
-                x, 4.31 + row * 0.23, 61.1, 1.66 - row * 0.16, 0.085, 0.02, 0xF2E5CF
-            )
-        f.arcade(side * 24.4, 52.64, 0.42, 8, 6.6, 2)
-        f.arcade(side * 24.4, 52.64, 8.2, 8, 6.9, 2)
-        f.pool(side * 38.3, 28.2, 3.9)
-        f.lathe(side * 38.3, 28.2, [(0.5, 1.8), (1.2, 1.58), (2, 0.57)], LIMESTONE)
-        f.statue(side * 38.3, 2, 28.2, 2.62, WHITE)
+        g = Ringfront((0, 0), [1, 0])
+        g.archway(0, 0.18, 0, 4.34, 5.87, True)
+        g.archway(0, 8.8, 0, 3.87, 6.96)
+        for y in (6.2, 7.74, 16.41, 18.12):
+            g.ledge(0, y, 0.05, 8.6, 0.42)
+        f.section(s * 20.33, 56.35, s * tau / 4, g)
+        f.lantern(s * 21.59, 61.92)
+        f.lantern(s * 29.84, 53.35)
+        f.pool(s * 38.3, 28.2, 3.9)
+        f.lathe(s * 38.3, 28.2, [(0.5, 1.8), (1.2, 1.58), (2, 0.57)], LIMESTONE)
+        f.figure(s * 38.3, 2, 28.2, 2.62, WHITE)
     return f
 
 
@@ -242,58 +541,149 @@ def museum(art):
 
 
 def parliament():
-    f = Facade([-860.94, -643.26], [0.192, -0.981])
-    f.block(0, 0, 56.9, 29.3, 7.2, 4.2, 0xCDBFAE)
-    f.block(0, 7.2, 55.86, 26.3, 12.7, 0.45, 0x937F70)
+    f = Ringfront([-860.94, -643.26], [0.192, -0.981])
+    f.block(0, 0.01, 57, 29.3, 7.19, 4.2, 0xCDBFAE)
+    f.block(0, 7.2, 55.86, 26.99, 12.7, 0.45, 0x9E8C7A)
+    for k in range(-3, 4):
+        x = k * 3.54
+        f.panel(x, 7.24, 56.15, 3.04, 10.31, 0x605147)
+        f.portal(x, 7.34, 56.21, 1.93, 6.51)
+        f.panel(x, 15.2, 56.23, 2.61, 1.93, 0xAD845B)
+        f.roundel(x, 16.15, 56.29, 0.82, 0xC7AC7F, 0x734732)
     for k in range(8):
-        f.lathe(
-            (k - 3.5) * 3.54,
-            57.56,
-            [
-                (7.2, 0.98),
-                (8, 0.98),
-                (8.2, 0.8),
-                (18.93, 0.64),
-                (19.8, 1.08),
-                (20.2, 1.08),
-            ],
-            WHITE,
-            10,
-        )
+        x = (k - 3.5) * 3.54
+        f.column(x, 7.2, 57.56, 13, 0.75, WHITE)
+        # Kanneluren auf der dem Ring zugewandten Hälfte.
+        for j in range(-3, 4):
+            a = j * 0.391
+            f.quad(
+                (x + 0.73 * sin(a - 0.05), 7.82, 57.56 + 0.73 * cos(a - 0.05)),
+                (x + 0.73 * sin(a + 0.05), 7.82, 57.56 + 0.73 * cos(a + 0.05)),
+                (x + 0.65 * sin(a + 0.05), 19.16, 57.56 + 0.65 * cos(a + 0.05)),
+                (x + 0.65 * sin(a - 0.05), 19.16, 57.56 + 0.65 * cos(a - 0.05)),
+                0xC2B199,
+            )
+        for s in (-1, 1):
+            f.roundel(x + s * 0.56, 19.87, 58.52, 0.32, RIM, JOINT, 8)
     f.block(0, 20.18, 57, 28.5, 1.89, 4.5, WHITE)
-    for z, col, w, h in [(59.2, LIMESTONE, 14.4, 4.32), (59.32, 0xB09B82, 12.6, 3.65)]:
-        f.tri((-w, 22, z), (w, 22, z), (0, 22 + h, z), col)
-    for k in range(-6, 7):
-        f.statue(k * 1.67, 22.15, 59.46, 3.27 - abs(k) * 0.45, WHITE)
-    for side in [-1, 1]:
-        f.arcade(34.85 * side, 46.6, 5.6, 29.2, 7.7, 7)
-        f.block(63 * side, 14, 50, 21, 0.8, 4.5, WHITE)
-        # Steinrampen vom Vorplatz zum Säulenvorbau.
+    f.ledge(0, 20.32, 59.29, 28.64, 0.33)
+    f.ledge(0, 21.76, 59.29, 28.74, 0.44)
+    f.gable(0, 22.26, 59.62, 29.4, 4.32)
+    for k in range(-8, 9):
+        f.figure(k * 1.35, 22.29, 59.93, 3.1 - abs(k) * 0.31, WHITE, k % 3 - 1)
+    f.flag(0, 26.34, 58.23, 1.67, 5.37)
+    for side in (-1, 1):
+        # Sitzungssäle, Attika und vorgelagerte Flügel der Ringfront.
+        x = 54.1 * side
+        f.ledge(x, 22.44, 21.32, 45, 0.8, 1.59)
+        f.balcony(x, 23.22, 21.72, 44, 74)
+        for i in range(9):
+            u = (34.38 + i * 4.86) * side
+            f.block(u, 23.22, 20.97, 1.38, 1.01, 2.14, STONE)
+            if i in (0, 8):
+                f.horse(u, 24.23, 20.89, side)
+            else:
+                f.figure(u, 24.23, 20.96, 2.21, RIM, i % 3 - 1)
+        w = 43.2
+        x = side * 35.2
+        z = 47.09
+        f.block(x, 0.06, z - 0.6, w, 15.76, 1.05, 0xDBD1C0)
+        for i in range(11):
+            u = side * (15.6 + w * i / 11)
+            f.portal(u, 7.45, z + 0.05, 1.82, 3.98)
+            f.gable(u, 12.03, z + 0.31, 2.72, 0.72)
+            f.column(u - side * w / 22, 6.85, z + 0.26, 7.49, 0.33)
+            f.panel(u, 2.08, z, 1.29, 1.62, 0x534D44)
+        for y, h in ((6.59, 0.66), (14.31, 0.37), (15.32, 0.74)):
+            f.ledge(x, y, z + 0.13, w, h, 1.42)
+        for k in range(37):
+            f.block(side * (14.01 + k * 1.16), 15.08, z + 0.72, 0.33, 0.31, 0.51, RIM)
+        # Eckpavillons mit schmalem Giebeldreieck und sechs Säulen.
+        x = side * 64.37
+        f.panels(x, 51.25, 14.68, 13.55)
+        f.panel(x, 7.13, 51.62, 14.38, 6.22, SHADE)
+        for k in range(5):
+            f.portal(x + (k - 2) * 2.57, 7.38, 51.77, 1.86, 4.83)
+            f.portal(x + (k - 2) * 2.57, 1.72, 51.63, 1.21, 2.68)
+        for k in range(6):
+            f.column(x + (k - 2.5) * 2.62, 6.9, 52.74, 6.98, 0.43, WHITE)
+        f.ledge(x, 6.58, 52.41, 15.12, 0.54, 3.44)
+        f.ledge(x, 13.77, 52.41, 15.12, 1.07, 3.45)
+        f.gable(x, 14.96, 54.32, 15.47, 2.52)
+        f.flag(x, 17.29, 52, 2.77, 5.74, europe=side == 1)
+
+        # Fugen verlaufen waagrecht bis zur geschnittenen Rampenkante.
+        def front(u):
+            return 60.7 - (u - 14) * 2.7 / 41
+
+        def p(u, y, d, side=side):
+            return side * u, y, front(u) + d
+
         f.quad(
-            (14 * side, 7.2, 54.1),
-            (14 * side, 7.2, 60.7),
-            (55 * side, 0.06, 58),
-            (55 * side, 0.06, 51),
-            LIMESTONE,
+            p(14, 7.2, -6.6), p(14, 7.2, 0), p(55, 0.06, 0), p(55, 0.06, -7), LIMESTONE
         )
-        f.tri(
-            (14 * side, 7.2, 60.7),
-            (55 * side, 0.06, 58),
-            (14 * side, 0, 60.7),
-            0xCFBFA9,
+        f.tri(p(14, 7.2, 0), p(55, 0.06, 0), p(14, 0, 0), 0xCFBFA9)
+        f.quad(p(14, 0, 0), p(14, 7.2, 0), p(14, 7.2, -6.6), p(14, 0, -6.6), STONE)
+        f.quad(
+            p(14, 7.2, 0.09),
+            p(14, 7.45, 0.09),
+            p(55, 0.31, 0.09),
+            p(55, 0.06, 0.09),
+            RIM,
         )
+        for i in range(1, 12):
+            y = i * 0.59
+            end = 55 - y * 41 / 7.2
+            f.quad(
+                p(14, y, 0.03),
+                p(end, y, 0.03),
+                p(end, y + 0.034, 0.03),
+                p(14, y + 0.034, 0.03),
+                JOINT,
+            )
+            for k in range(20):
+                u = 14 + k * 2.08 + (1 if i % 2 else 0.2)
+                if u < end:
+                    f.quad(
+                        p(u, y - 0.57, 0.03),
+                        p(u + 0.038, y - 0.57, 0.03),
+                        p(u + 0.038, y, 0.03),
+                        p(u, y, 0.03),
+                        JOINT,
+                    )
         for i in range(4):
-            x = 18 + 10 * i
-            y = (55 - x) * 7.2 / 41
-            f.block(side * x, y, 60 - i * 0.68, 1.7, 1.1, 1.7, LIMESTONE)
-            f.statue(side * x, y + 1.1, 60 - i * 0.68, 2.67, WHITE)
+            u = 18 + 10 * i
+            y = (55 - u) * 7.2 / 41
+            f.block(side * u, y - 0.52, front(u), 1.81, 1.63, 1.88, LIMESTONE)
+            f.figure(side * u, y + 1.11, front(u), 2.57, WHITE, i % 3 - 1)
+        for i in range(8):
+            f.panel(side * 10.79, i * 0.61 + 1.87, 59.13, 6.91, 0.039, JOINT)
+        f.block(side * 40.21, 0.06, 66.33, 4.14, 3.62, 3.98, STONE)
+        f.ledge(side * 40.21, 3.67, 66.33, 4.47, 0.37, 4.16)
+        f.horse(side * 40.21, 4.04, 66.33, -side)
+        f.lantern(side * 19.89, 70.22)
+        f.lantern(side * 10.53, 64.64)
+        x = side * 23.66
+        f.lathe(
+            x,
+            72.23,
+            [
+                (0, 1.16),
+                (0.54, 1.16),
+                (0.88, 0.77),
+                (1.85, 0.54),
+                (2.28, 0.19),
+                (18.7, 0.109),
+            ],
+            0x44292B,
+        )
+        f.flag(x, 0.12, 72.23, 4.38, 18.42)
+        f.lathe(x, 72.23, [(18.53, 0), (18.71, 0.31), (19.17, 0.23), (19.31, 0)], GOLD)
     f.stairs(0, 59.1, 24, 1.5, 9)
+    f.ledge(0, 6.92, 59.14, 29.2, 0.37, 1.56)
     f.block(0, 1.5, 59.1, 13.87, 4.46, 0.36, 0x8C7A6A)
     for k in range(5):
-        f.block((k - 2) * 2.65, 1.5, 59.31, 2.28, 3.91, 0.17, 0x373E41)
-        f.block((k - 2) * 2.65, 1.5, 59.47, 0.07, 3.91, 0.04, 0xBCA489)
-    f.flag(-17.72, 7.1, 60.44, 3.82, 10.4, europe=True)
-    f.flag(17.72, 7.1, 60.44, 3.82, 10.4)
+        f.portal((k - 2) * 2.65, 1.51, 59.37, 2.28, 3.91)
     # Pallas-Athene-Brunnen bei der kartierten Wasserfläche.
     f.pool(0, 73.41, 5.55)
     f.lathe(
@@ -312,7 +702,13 @@ def parliament():
         WHITE,
         12,
     )
-    f.statue(0, 9.74, 73.41, 5.3, LIMESTONE)
+    f.figure(0, 9.74, 73.41, 5.3, LIMESTONE, -1)
+    f.arm((0.43, 13.47, 73.43), (1.25, 12.55, 73.56), 0.27, GOLD)
+    f.lathe(0, 73.41, [(13.21, 0.55), (13.94, 0.53), (14.1, 0.4)], GOLD)
+    for y, r in ((3.28, 1.27), (8.98, 1.12), (9.53, 1.38)):
+        f.lathe(0, 73.41, [(y, r), (y + 0.21, r), (y + 0.29, r - 0.14)], STONE, 16)
+    for s in (-1, 1):
+        f.figure(s * 1.75, 2.4, 74.62, 3.11, RIM, s)
     f.lathe(0, 73.41, [(14.71, 0.42), (15.1, 0.36), (15.75, 0)], GOLD)
     f.lathe(-1, 73.41, [(9.75, 0.066), (16, 0.066), (16.4, 0)], GOLD)
     f.statue(1, 12.56, 73.41, 1.48, GOLD)
@@ -346,33 +742,108 @@ def hall():
     return f
 
 
+def theatre_bay(poster=None):
+    """Fensterachse der Rotunde oder eines der drei Eingangsportale."""
+    f = Ringfront((0, 0), [1, 0])
+    f.block(0, 0.01, -0.58, 6.64, 22.72, 1.05, 0xE0D5C2)
+    if poster is None:
+        f.archway(0, 0.35, 0, 3.54, 6.71, True)
+    else:
+        f.panel(0, 0.08, 0, 4.41, 7.36, DARK)
+        label, back, mid, ink = poster
+        f.panel(0, 0.08, 0.19, 2.77, 4.84, back)
+        # Eigene Theaterplakate mit sich überschneidenden Farbflächen und Profilen.
+        f.tri((-1.37, 0.1, 0.23), (1.37, 0.1, 0.23), (-1.37, 4.91, 0.23), mid)
+        f.roundel(0.19, 3.06, 0.27, 1.11, ink, mid, 20)
+        f.tri((0.13, 3.78, 0.41), (-0.56, 2.72, 0.41), (0.56, 2.6, 0.41), ink)
+        f.tri((-0.76, 2.53, 0.39), (0.55, 1.86, 0.39), (0.76, 2.53, 0.39), ink)
+        f.panel(0, 5.08, 0.21, 2.79, 1.23, WHITE)
+        f.lettering(0, 5.31, 0.27, 2.56, 0.77, label, 0x1B1A1B)
+    f.archway(0, 8.36, 0.02, 2.86, 6.84)
+    f.balcony(0, 8.36, 0.61, 3.62, 9)
+    f.ledge(0, 16.33, 0.18, 4.92, 0.49, 0.93)
+    f.gable(0, 17, 0.51, 5, 1.37)
+    f.panel(0, 18.16, 0.11, 3.45, 1.65, DARK)
+    f.panel(0, 18.3, 0.14, 3.17, 1.37, 0x3B4549)
+    f.panel(0, 18.27, 0.17, 0.13, 1.49, IRON)
+    f.roundel(0, 18.24, 0.58, 0.55, RIM, JOINT)
+    f.figure(0, 17.92, 0.72, 1.66, RIM, 0)
+    for d in (-1, 1):
+        u = d * 2.03
+        f.column(u, 0.45, 0.43, 6.97, 0.45, STONE)
+        f.column(u, 8.39, 0.46, 7.99, 0.29)
+        f.block(d * 3.13, 0.14, 0.02, 0.65, 20.07, 0.6, STONE)
+        f.block(d * 3.13, 8.41, 0.4, 0.55, 10.36, 0.5, RIM)
+        f.block(d * 3.13, 18.75, 0.4, 0.81, 1.27, 0.71, STONE)
+        f.roundel(d * 3.09, 19.37, 0.81, 0.36, RIM, JOINT, 8)
+    for y, h in ((0.33, 0.33), (7.22, 1.15), (19.89, 0.44), (21.64, 1.09)):
+        f.ledge(0, y, 0.31, 6.66, h, 1.33)
+    for k in range(-4, 5):
+        f.block(k * 0.73, 21.39, 0.57, 0.27, 0.39, 0.69, STONE)
+    return f
+
+
 def theatre():
-    f = Facade([-637.59, -888.67], [-0.192, 0.981])
-    f.arcade(0, 42.94, 0, 23, 7.11, 5)
-    f.arcade(0, 42.94, 8.63, 23, 12.22, 5)
-    f.block(0, 7.8, 43.2, 26, 0.76, 2.14, LIMESTONE)
-    f.block(0, 23.12, 43.11, 24, 0.52, 1.62, WHITE)
-    f.statue(0, 27.7, 41.74, 4.92, BRONZE)
-    for s in [-1, 1]:
-        f.arcade(s * 51.75, 18.96, 1.23, 31, 11.89, 7)
-        f.flag(s * 11.52, 8.32, 43.25, 2.3, 6.1)
-        for k in range(6):
-            a = 0.35 + k * 0.128
-            x, d = s * 42 * cos(tau / 4 - a), 42 * cos(a)
-            f.lathe(
-                x,
-                d,
-                [
-                    (0.32, 0.56),
-                    (7.7, 0.67),
-                    (8.03, 0.86),
-                    (9, 0.6),
-                    (20, 0.52),
-                    (21, 0.88),
-                ],
-                LIMESTONE,
-            )
-            f.statue(x, 21, d, 2.75, WHITE)
+    f = Ringfront([-637.59, -888.67], [-0.192, 0.981])
+    for k, poster in enumerate(
+        [
+            ("BURG", 0xCE8727, 0x743559, 0xFFEAC3),
+            ("THE", 0x9F3458, 0x277C81, 0xF5C6B3),
+            ("ATER", 0x227999, 0x182F45, 0xC4DBDC),
+        ]
+    ):
+        f.section((k - 1) * 6.54, 43.04, 0, theatre_bay(poster))
+    for k in range(4):
+        x = (k - 1.5) * 6.54
+        f.panels(x, 43.42, 1.76, 7.24)
+        f.block(x, 0.08, 43.37, 2.16, 0.77, 1.29, STONE)
+        f.block(x, 2.08, 43.84, 1.32, 2.17, 0.23, 0x344343)
+        f.panel(x, 2.31, 44, 0.89, 1.61, RIM)
+        f.lettering(x, 3.1, 44.08, 0.66, 0.48, "B", DARK)
+        f.block(x, 8.33, 43.26, 1.34, 11.76, 0.94, RIM)
+        for j in range(3):
+            f.roundel(x + (j - 1) * 0.43, 19.48, 43.78, 0.26, STONE, SHADE, 8)
+    f.block(0, 20.35, 43.02, 21.71, 1.16, 0.57, SHADE)
+    f.lettering(
+        0, 20.65, 43.43, 14.61, 0.62, "K K H O F B U R G T H E A T E R", 0xDFBD7D
+    )
+    f.ledge(0, 22.27, 43.15, 24.9, 0.65, 2.42)
+    f.block(0, 22.92, 42.84, 23.44, 4.8, 1.11, RIM)
+    f.panel(0, 23.76, 43.46, 21.66, 2.46, 0xB9AA98)
+    for i in range(-10, 11):
+        u = i * 1.01
+        f.roundel(u, 24.87, 43.49, 0.87, STONE, JOINT, 8)
+        f.figure(u, 23.87, 43.62, 1.85 + 0.48 * sin(i * 1.7), WHITE, i % 3 - 1)
+    f.ledge(0, 26.83, 43.12, 23.46, 0.7, 1.65)
+    f.balcony(0, 27.54, 43.29, 22, 44)
+    f.block(0, 27.57, 42.62, 4.39, 1.16, 2.35, STONE)
+    f.figure(0, 28.76, 42.74, 4.71, RIM, -1)
+    for s in (-1, 1):
+        x = 11.15 * s
+        f.panels(x, 42.89, 1.57, 22.45)
+        f.block(x, 27.59, 42.61, 1.55, 1.16, 1.52, STONE)
+        f.figure(x, 28.74, 42.61, 3.74, RIM, 0)
+        f.lantern(s * 11.87, 44.93)
+        # Vier Achsen auf jedem Abschnitt der Rundung.
+        for k in range(4):
+            a = s * (0.298 + (k + 0.5) * 0.164)
+            g = theatre_bay()
+            g.block(0, 22.6, -0.46, 6.69, 1.79, 1.42, STONE)
+            g.balcony(0, 24.38, 0.13, 6.68, 14)
+            g.block(2.84, 24.36, -0.09, 0.93, 1.12, 1, RIM)
+            g.figure(2.84, 25.46, -0.09, 2.28, STONE, 0)
+            f.section(41.4 * sin(a), 41.4 * cos(a), a, g)
+        # Seitliche Treppenhäuser mit zwei Geschossen.
+        f.panels(50.76 * s, 18.91, 36.57, 17.39)
+        for k in range(7):
+            x = (35.68 + k * 5.05) * s
+            f.archway(x, 0.44, 19.23, 2.68, 5.16, True)
+            f.archway(x, 7.33, 19.23, 2.92, 6.74)
+            f.column(x + s * 2.26, 6.88, 19.57, 8.53, 0.31)
+            f.balcony(x, 7.29, 19.84, 3.42, 8)
+        for y in (0.16, 6.18, 15.48, 16.8):
+            f.ledge(50.76 * s, y, 19.23, 36.57, 0.54, 0.91)
+        f.flag(33.81 * s, 4.44, 22.2, 1.73, 3)
     return f
 
 

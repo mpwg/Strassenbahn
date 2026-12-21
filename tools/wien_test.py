@@ -2,6 +2,7 @@
 """Prüft die eingecheckte Spielkarte ohne Netzwerkzugriff."""
 
 import json
+import struct
 import unittest
 from itertools import accumulate, pairwise
 from math import dist
@@ -71,6 +72,16 @@ class Ring(unittest.TestCase):
             size = (ASSETS / b["file"]).stat().st_size
             self.assertGreater(size, 0, b["name"])
             self.assertEqual(size % 108, 0, b["name"])
+
+    def test_ringfassaden(self):
+        for name in ("oper", "parlament", "burgtheater"):
+            with self.subTest(name=name):
+                data = (ASSETS / "wien" / f"{name}.mesh").read_bytes()
+                # Keine aufgedruckten Wohnhausfenster an den Prunkfassaden.
+                colors = {c for (c,) in struct.iter_unpack("<24xI8x", data)}
+                self.assertNotIn(5, {c >> 24 for c in colors})
+                self.assertGreater(len(colors), 18)
+                self.assertLess(len(data) // 108, 31000)
 
     def test_umgebung(self):
         for key, count in (
