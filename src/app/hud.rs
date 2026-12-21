@@ -51,6 +51,9 @@ impl Play {
         b
     }
     fn layout(&self, w: f32, h: f32) -> Vec<Button> {
+        if self.freie_sicht() {
+            return Vec::new();
+        }
         let mut b = Vec::with_capacity(12);
         let mut add = |key, rect, label, color, size| {
             b.push(Button {
@@ -324,61 +327,68 @@ fn drive(p: &Painter, play: &Play, w: f32, h: f32) {
         panel(p, rect(w * 0.5 - 161., 126., 322., 47.), INK);
         center(p, w * 0.5, 149., &g.notice, 20., MINT);
     }
-    let y = if play.touch_ui { h - 107. } else { h - 146. };
     let x = w * 0.5;
-    panel(p, rect(x - 187., y, 374., 81.), INK);
-    center(
-        p,
-        x - 138.,
-        y + 30.,
-        format!("{:.0}", speed * 3.6),
-        32.,
-        PAPER,
-    );
-    center(p, x - 138., y + 59., "km/h", 15., DIM);
-    if hint.is_empty() {
-        left(
-            p,
-            x - 86.,
-            y + 27.,
-            if play.assist {
-                "Bremshilfe an"
-            } else {
-                "Bremshilfe aus"
-            },
-            17.,
-            DIM,
-        );
-        left(
-            p,
-            x - 86.,
-            y + 54.,
-            if play.manual {
-                "Türen manuell"
-            } else {
-                "Türen automatisch"
-            },
-            17.,
-            DIM,
-        );
+    let brake = if play.assist {
+        "Bremshilfe an"
     } else {
-        left(
-            p,
-            x - 86.,
-            y + 29.,
-            hint,
-            if hint.len() > 24 { 15. } else { 19. },
-            if near || t.is_some() { MINT } else { GOLD },
-        );
-        let progress = if let Some(sec) = t {
-            sec / Game::END
+        "Bremshilfe aus"
+    };
+    let doors = if play.manual {
+        "Türen manuell"
+    } else {
+        "Türen automatisch"
+    };
+    if play.cockpit {
+        // Instrumente und Sicht durch die Frontscheibe frei halten.
+        panel(p, rect(22., 122., 419., 50.), INK);
+        left(p, 39., 146., format!("{:.0} km/h", speed * 3.6), 20., PAPER);
+        if hint.is_empty() {
+            left(p, 145., 146., format!("{brake}   ·   {doors}"), 16., DIM);
         } else {
-            (1. - d.abs() / 96.).clamp(0., 1.)
+            left(
+                p,
+                145.,
+                144.,
+                hint,
+                17.,
+                if near || t.is_some() { MINT } else { GOLD },
+            );
+            progress_bar(p, 145., 160., d, t);
+        }
+    } else {
+        let y = if play.touch_ui {
+            h - 107.
+        } else if g.clock < 10. {
+            h - 146.
+        } else {
+            h - 101.
         };
-        p.rect_filled(rect(x - 86., y + 55., 250., 6.), 3, SUB);
-        p.rect_filled(rect(x - 86., y + 55., 250. * progress, 6.), 3, MINT);
+        panel(p, rect(x - 187., y, 374., 81.), INK);
+        center(
+            p,
+            x - 138.,
+            y + 30.,
+            format!("{:.0}", speed * 3.6),
+            32.,
+            PAPER,
+        );
+        center(p, x - 138., y + 59., "km/h", 15., DIM);
+        if hint.is_empty() {
+            left(p, x - 86., y + 27., brake, 17., DIM);
+            left(p, x - 86., y + 54., doors, 17., DIM);
+        } else {
+            left(
+                p,
+                x - 86.,
+                y + 29.,
+                hint,
+                if hint.len() > 24 { 15. } else { 19. },
+                if near || t.is_some() { MINT } else { GOLD },
+            );
+            progress_bar(p, x - 86., y + 55., d, t);
+        }
     }
-    if !play.touch_ui {
+    if !play.touch_ui && g.clock < 10. {
         let help = if play.keys.pad {
             "RT / LT   Fahren     Steuerkreuz   Weiche     Y   Kamera     B   Glocke     X   Bremshilfe     RB / A   Türen     Start   Pause"
         } else {
@@ -387,6 +397,11 @@ fn drive(p: &Painter, play: &Play, w: f32, h: f32) {
         panel(p, rect(x - 507., h - 54., 1014., 39.), INK);
         center(p, x, h - 35., help, 16., PAPER);
     }
+}
+fn progress_bar(p: &Painter, x: f32, y: f32, d: f32, t: Option<f32>) {
+    let fraction = t.map_or_else(|| (1. - d.abs() / 96.).clamp(0., 1.), |sec| sec / Game::END);
+    p.rect_filled(rect(x, y, 250., 5.), 3, SUB);
+    p.rect_filled(rect(x, y, 250. * fraction, 5.), 3, MINT);
 }
 fn arrow(p: &Painter, at: Pos2, dir: Direction, c: C) {
     let d = match dir {

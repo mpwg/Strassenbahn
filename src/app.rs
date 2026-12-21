@@ -33,6 +33,7 @@ pub struct Play {
     pub manual: bool,
     pub muted: bool,
     pub touch_ui: bool,
+    hide_hud: bool,
     pub quality: Option<Quality>,
     pub quit: bool,
 }
@@ -62,9 +63,13 @@ impl Play {
             manual: false,
             muted: false,
             touch_ui: cfg!(target_os = "android"),
+            hide_hud: false,
             quality: cfg!(target_os = "android").then_some(Quality::Tablet),
             quit: false,
         })
+    }
+    fn freie_sicht(&self) -> bool {
+        self.hide_hud && !self.touch_ui && !self.keys.paused
     }
     fn running(&self) -> bool {
         self.started && !self.game.finished
@@ -108,6 +113,7 @@ impl Play {
             KeyB => self.assist = !self.assist,
             KeyT => self.manual = !self.manual,
             KeyM => self.muted = !self.muted,
+            F2 if !menu && !self.touch_ui => self.hide_hud = !self.hide_hud,
             F3 => {
                 let q = match self.quality.unwrap_or(Quality::Hoch) {
                     Quality::Tablet => Quality::Mittel,
@@ -270,9 +276,16 @@ impl Play {
             if menu { 0. } else { g.speed },
         );
         gfx.scene_time = g.clock;
-        let mut cmd = gfx.draw(out, view, &m, (!menu).then(|| (g.zone(r), g.inside(r))));
+        let mut cmd = gfx.draw(
+            out,
+            view,
+            &m,
+            (!menu && !self.freie_sicht()).then(|| (g.zone(r), g.inside(r))),
+        );
         gfx.frame_mesh = m;
-        hud.draw(&gfx.device, &gfx.queue, &mut cmd, out, gfx.size, self);
+        if !self.freie_sicht() {
+            hud.draw(&gfx.device, &gfx.queue, &mut cmd, out, gfx.size, self);
+        }
         cmd
     }
 }
@@ -328,6 +341,12 @@ pub fn pictures(folder: &str) -> Result<()> {
             if kind != 3 {
                 continue;
             }
+            if at(87.) || at(104.) {
+                p.hide_hud = true;
+                p.cockpit = at(87.);
+                save(&p, if p.cockpit { "Gegenkurs" } else { "Begegnung" })?;
+                p.hide_hud = false;
+            }
             if at(p.route.switches[0] - 37.) {
                 p.touch_ui = true;
                 p.cockpit = true;
@@ -354,6 +373,9 @@ pub fn pictures(folder: &str) -> Result<()> {
                     p.cockpit = false;
                     p.keys.look = Vec2::new(yaw, pitch);
                     save(&p, name)?;
+                    p.hide_hud = true;
+                    save(&p, &format!("Foto-{name}"))?;
+                    p.hide_hud = false;
                     p.keys.look = Vec2::ZERO;
                 }
             }
@@ -385,6 +407,21 @@ fn audio() -> Option<ton::Ton> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn freie_sicht_blendet_nie_menue_oder_touchbedienung_aus() {
+        let mut p = Play::new().unwrap();
+        p.touch_ui = false;
+        p.key(Enter);
+        p.key(F2);
+        assert!(p.freie_sicht());
+        p.pause();
+        assert!(!p.freie_sicht());
+        p.key(KeyP);
+        assert!(p.freie_sicht());
+        p.touch_ui = true;
+        assert!(!p.freie_sicht());
+    }
+
     #[test]
     fn schwenk_vor_der_auskragenden_fassade_des_burgtheaters() {
         let mut p = Play::new().unwrap();

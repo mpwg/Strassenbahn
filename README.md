@@ -24,7 +24,7 @@ Die Türen öffnen und schließen von selbst. Bei manuellen Türen löst du beid
 | Pause | P oder Esc | Start | Pausensymbol |
 | Ton | M | Im Menü mit Maus | Im Menü |
 
-Mit **R** startest du die Fahrt neu. **F3** wechselt am Mac das Grafikprofil. Loslassen nach dem Umsehen richtet die Kamera wieder nach vorne aus. Die Auswahl und der Spielstand gelten für die laufende Sitzung.
+Mit **F2** blendest du am Mac in der Fahrt die Anzeigen und die Haltezone aus oder wieder ein. Das Spiel läuft weiter und die Automatik übernimmt versäumte Weichen. Mit **R** startest du die Fahrt neu. **F3** wechselt am Mac das Grafikprofil. Loslassen nach dem Umsehen richtet die Kamera wieder nach vorne aus. Die Auswahl und der Spielstand gelten für die laufende Sitzung.
 
 ## Punkte
 
@@ -32,9 +32,12 @@ Ab dem Burgring bringt jeder Halt je nach Genauigkeit 75 bis 200 Punkte. Für ei
 
 ## Wien und die Fahrzeuge
 
+An der Oper kommt dir auf dem zweiten Gleis der erste E2 entgegen. Über die linke Seite hörst du den Gegenkurs vorbeifahren. Beim Anfahren und Bremsen reagiert die Blickposition im Führerstand je nach Fahrzeug etwas anders. Die Fußgänger nutzen Wege auf den Wiener Gehsteigen. Ihr Tagesablauf, die parkenden Autos und der Takt der Gegenkurse sind für das Spiel gestaltet.
+
 Das sommerliche Stadtbild orientiert sich am Juni 2026. Die zehn Halte entsprechen dem Betrieb nach der [Änderung beim Parlament im Sommer 2026](https://presse.wien.gv.at/presse/2026/09/04/schulbeginn-bringt-fuer-oeffi-fahrgaeste-dichtere-intervalle-und-mehr-angebot). Dreizehn Wahrzeichen verwenden Wiener Vermessungsdaten. Auslagen, Innenräume, Fahrgäste und Verkehr sind für das Spiel gestaltet. Ampeln zeigen feste Signale. Die Ansagen sind eigens erzeugte österreichisch-deutsche Sprachaufnahmen. Die Geräusche verbinden Aufnahmen aus Wien mit fahrdynamisch erzeugten Klängen. Das Spiel funktioniert offline.
 
 - [Kartendaten, Wahrzeichen und Vereinfachungen](assets/wien/QUELLEN.md)
+- [Gleisbau, Fahrleitung, Gegenverkehr und Federung](assets/bahn/README.md)
 - [Fahrzeuge, Abmessungen und Führerstände](assets/bim/README.md)
 - [Ansagen und Geräuschquellen](assets/ton/README.md)
 - [Eigene Modellpakete](assets/PAKET.md)
