@@ -1,0 +1,90 @@
+{
+  "length": 32.1,
+  "half_width": 1.15,
+  "eye": [
+    -0.115,
+    2.26,
+    1.3
+  ],
+  "sections": [
+    {
+      "start": 0,
+      "end": 9.1,
+      "guides": [
+        3.14,
+        9.55
+      ],
+      "shell": "bim/e2-kasten-1.mesh"
+    },
+    {
+      "start": 10.0,
+      "end": 18.59,
+      "guides": [
+        9.55,
+        15.92
+      ],
+      "shell": "bim/e2-kasten-2.mesh"
+    },
+    {
+      "start": 19.61,
+      "end": 32.1,
+      "guides": [
+        22.52,
+        29.36
+      ],
+      "shell": "bim/e2-kasten-3.mesh"
+    }
+  ],
+  "bogie": "bim/e2-fahrwerk.mesh",
+  "bogies": [
+    3.14,
+    9.55,
+    15.92,
+    22.52,
+    29.36
+  ],
+  "axle_spacing": 1.8,
+  "connections": [
+    "bim/e2-gelenk.mesh",
+    "bim/e2-kupplung.mesh"
+  ],
+  "doors": [
+    1.71,
+    7.24,
+    12.41,
+    17.12,
+    21.26,
+    25.86,
+    30.41
+  ],
+  "door": {
+    "leaves": [
+      "bim/e2-fluegel-vorne.mesh",
+      "bim/e2-fluegel-hinten.mesh"
+    ],
+    "lift": 0.06,
+    "travel": 0.615,
+    "swing": -1.38
+  },
+  "cab": "bim/e2-fahrerplatz.mesh",
+  "lamp": "bim/e2-kontrolle.mesh",
+  "digital": {
+    "digits": [
+      "bim/e2-tacho-0.mesh",
+      "bim/e2-tacho-1.mesh",
+      "bim/e2-tacho-2.mesh",
+      "bim/e2-tacho-3.mesh",
+      "bim/e2-tacho-4.mesh",
+      "bim/e2-tacho-5.mesh",
+      "bim/e2-tacho-6.mesh",
+      "bim/e2-tacho-7.mesh",
+      "bim/e2-tacho-8.mesh",
+      "bim/e2-tacho-9.mesh"
+    ],
+    "step": [
+      0.078,
+      0,
+      0
+    ]
+  }
+}

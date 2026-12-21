@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "types": [
+    "bim/e2.json",
+    "bim/ulf-a.json",
+    "bim/ulf-b.json",
+    "bim/flexity.json"
+  ]
+}

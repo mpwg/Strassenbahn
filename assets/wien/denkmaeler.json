@@ -1,0 +1,13 @@
+[
+  {"id":"100107", "name":"Wiener Staatsoper",       "file":"wien/oper.mesh",       "ground":18.2, "wall":"dcc8a9", "roof":"6f9c8b", "bay":4.3, "floor":5.65},
+  {"id":"001065", "name":"Kunsthistorisches Museum", "file":"wien/kunst.mesh",      "ground":22.4, "wall":"dbc9a7", "roof":"64766c", "bay":4.9, "floor":7.1},
+  {"id":"093881", "name":"Naturhistorisches Museum", "file":"wien/natur.mesh",      "ground":23.1, "wall":"d0c1a8", "roof":"677972", "bay":4.9, "floor":7.0},
+  {"id":"000833", "name":"Neue Burg",                "file":"wien/neue-burg.mesh",  "ground":21.1, "wall":"ede1cd", "roof":"6a9586", "bay":4.4, "floor":5.7},
+  {"id":"001106", "name":"Parlament",                "file":"wien/parlament.mesh",  "ground":23.3, "wall":"efe9da", "roof":"77958a", "bay":4.2, "floor":5.25},
+  {"id":"100825", "name":"Rathaus",                  "file":"wien/rathaus.mesh",    "ground":24.2, "wall":"d9ccb4", "roof":"63766f", "bay":3.55,"floor":5.7},
+  {"id":"094287", "name":"Burgtheater",              "file":"wien/burgtheater.mesh","ground":20.4, "wall":"e9dfc8", "roof":"6b7977", "bay":4.1, "floor":5.55},
+  {"id":"001159", "name":"Universität Wien",         "file":"wien/uni.mesh",        "ground":19.2, "wall":"dfd1bd", "roof":"6c9185", "bay":4.5, "floor":5.45},
+  {"id":"000983", "name":"Börse",                    "file":"wien/boerse.mesh",     "ground":13.6, "wall":"c78366", "roof":"6a7569", "bay":3.7, "floor":5.1},
+  {"id":"001008", "name":"Ringturm",                 "file":"wien/ringturm.mesh",   "ground":8.0,  "wall":"c4c6bf", "roof":"62696a", "bay":2.35,"floor":3.5},
+  {"id":"103428", "name":"Urania",                   "file":"wien/urania.mesh",     "ground":8.0,  "wall":"eee2ce", "roof":"6c8581", "bay":3.7, "floor":4.12}
+]

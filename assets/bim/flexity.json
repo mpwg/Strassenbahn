@@ -1,0 +1,107 @@
+{
+  "length": 34.0,
+  "half_width": 1.2,
+  "eye": [
+    0.0,
+    1.97,
+    1.5
+  ],
+  "sections": [
+    {
+      "start": 0,
+      "end": 7.78,
+      "guides": [
+        3.9,
+        8.16
+      ],
+      "shell": "bim/flexity-kasten-1.mesh"
+    },
+    {
+      "start": 8.54,
+      "end": 13.95,
+      "guides": [
+        8.16,
+        14.33
+      ],
+      "shell": "bim/flexity-kasten-2.mesh"
+    },
+    {
+      "start": 14.71,
+      "end": 19.29,
+      "guides": [
+        14.33,
+        19.67
+      ],
+      "shell": "bim/flexity-kasten-3.mesh"
+    },
+    {
+      "start": 20.05,
+      "end": 25.46,
+      "guides": [
+        19.67,
+        25.84
+      ],
+      "shell": "bim/flexity-kasten-4.mesh"
+    },
+    {
+      "start": 26.22,
+      "end": 34.0,
+      "guides": [
+        25.84,
+        30.1
+      ],
+      "shell": "bim/flexity-kasten-5.mesh"
+    }
+  ],
+  "bogie": "bim/flexity-fahrwerk.mesh",
+  "bogies": [
+    3.9,
+    17.0,
+    30.1
+  ],
+  "axle_spacing": 1.8,
+  "connections": [
+    "bim/flexity-gelenk.mesh",
+    "bim/flexity-gelenk.mesh",
+    "bim/flexity-gelenk.mesh",
+    "bim/flexity-gelenk.mesh"
+  ],
+  "doors": [
+    2.07,
+    9.75,
+    12.72,
+    21.28,
+    24.25,
+    31.93
+  ],
+  "door": {
+    "leaves": [
+      "bim/flexity-fluegel-vorne.mesh",
+      "bim/flexity-fluegel-hinten.mesh"
+    ],
+    "lift": 0.097,
+    "travel": 0.65,
+    "swing": 0
+  },
+  "cab": "bim/flexity-fahrerplatz.mesh",
+  "lamp": "bim/flexity-kontrolle.mesh",
+  "digital": {
+    "digits": [
+      "bim/flexity-tacho-0.mesh",
+      "bim/flexity-tacho-1.mesh",
+      "bim/flexity-tacho-2.mesh",
+      "bim/flexity-tacho-3.mesh",
+      "bim/flexity-tacho-4.mesh",
+      "bim/flexity-tacho-5.mesh",
+      "bim/flexity-tacho-6.mesh",
+      "bim/flexity-tacho-7.mesh",
+      "bim/flexity-tacho-8.mesh",
+      "bim/flexity-tacho-9.mesh"
+    ],
+    "step": [
+      0.078,
+      0,
+      0
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "length": 35.3,
+  "half_width": 1.2,
+  "eye": [
+    -0.045,
+    1.92,
+    1.46
+  ],
+  "sections": [
+    {
+      "start": 0,
+      "end": 2.998,
+      "guides": [
+        0,
+        3.575
+      ],
+      "shell": "bim/ulf-b-kasten-1.mesh"
+    },
+    {
+      "start": 4.152,
+      "end": 8.628,
+      "guides": [
+        3.575,
+        9.205
+      ],
+      "shell": "bim/ulf-b-kasten-2.mesh"
+    },
+    {
+      "start": 9.782,
+      "end": 14.258,
+      "guides": [
+        9.205,
+        14.835
+      ],
+      "shell": "bim/ulf-b-kasten-3.mesh"
+    },
+    {
+      "start": 15.412,
+      "end": 19.888,
+      "guides": [
+        14.835,
+        20.465
+      ],
+      "shell": "bim/ulf-b-kasten-4.mesh"
+    },
+    {
+      "start": 21.042,
+      "end": 25.518,
+      "guides": [
+        20.465,
+        26.095
+      ],
+      "shell": "bim/ulf-b-kasten-5.mesh"
+    },
+    {
+      "start": 26.672,
+      "end": 31.148,
+      "guides": [
+        26.095,
+        31.725
+      ],
+      "shell": "bim/ulf-b-kasten-6.mesh"
+    },
+    {
+      "start": 32.302,
+      "end": 35.3,
+      "guides": [
+        31.725,
+        35.3
+      ],
+      "shell": "bim/ulf-b-kasten-7.mesh"
+    }
+  ],
+  "bogie": "bim/ulf-b-fahrwerk.mesh",
+  "bogies": [
+    3.575,
+    9.205,
+    14.835,
+    20.465,
+    26.095,
+    31.725
+  ],
+  "axle_spacing": 0,
+  "connections": [
+    "bim/ulf-b-gelenk.mesh",
+    "bim/ulf-b-gelenk.mesh",
+    "bim/ulf-b-gelenk.mesh",
+    "bim/ulf-b-gelenk.mesh",
+    "bim/ulf-b-gelenk.mesh",
+    "bim/ulf-b-gelenk.mesh"
+  ],
+  "doors": [
+    2.28,
+    6.125,
+    11.755,
+    17.385,
+    23.015,
+    28.645,
+    33.03
+  ],
+  "door": {
+    "leaves": [
+      "bim/ulf-b-fluegel-vorne.mesh",
+      "bim/ulf-b-fluegel-hinten.mesh"
+    ],
+    "lift": 0.097,
+    "travel": 0.65,
+    "swing": 0
+  },
+  "cab": "bim/ulf-b-fahrerplatz.mesh",
+  "lamp": "bim/ulf-b-kontrolle.mesh",
+  "digital": {
+    "digits": [
+      "bim/ulf-b-tacho-0.mesh",
+      "bim/ulf-b-tacho-1.mesh",
+      "bim/ulf-b-tacho-2.mesh",
+      "bim/ulf-b-tacho-3.mesh",
+      "bim/ulf-b-tacho-4.mesh",
+      "bim/ulf-b-tacho-5.mesh",
+      "bim/ulf-b-tacho-6.mesh",
+      "bim/ulf-b-tacho-7.mesh",
+      "bim/ulf-b-tacho-8.mesh",
+      "bim/ulf-b-tacho-9.mesh"
+    ],
+    "step": [
+      0.078,
+      0,
+      0
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "length": 24.2,
+  "half_width": 1.2,
+  "eye": [
+    0.0,
+    1.89,
+    1.45
+  ],
+  "sections": [
+    {
+      "start": 0,
+      "end": 3.078,
+      "guides": [
+        0,
+        3.655
+      ],
+      "shell": "bim/ulf-a-kasten-1.mesh"
+    },
+    {
+      "start": 4.232,
+      "end": 8.708,
+      "guides": [
+        3.655,
+        9.285
+      ],
+      "shell": "bim/ulf-a-kasten-2.mesh"
+    },
+    {
+      "start": 9.862,
+      "end": 14.338,
+      "guides": [
+        9.285,
+        14.915
+      ],
+      "shell": "bim/ulf-a-kasten-3.mesh"
+    },
+    {
+      "start": 15.492,
+      "end": 19.968,
+      "guides": [
+        14.915,
+        20.545
+      ],
+      "shell": "bim/ulf-a-kasten-4.mesh"
+    },
+    {
+      "start": 21.122,
+      "end": 24.2,
+      "guides": [
+        20.545,
+        24.2
+      ],
+      "shell": "bim/ulf-a-kasten-5.mesh"
+    }
+  ],
+  "bogie": "bim/ulf-a-fahrwerk.mesh",
+  "bogies": [
+    3.655,
+    9.285,
+    14.915,
+    20.545
+  ],
+  "axle_spacing": 0,
+  "connections": [
+    "bim/ulf-a-gelenk.mesh",
+    "bim/ulf-a-gelenk.mesh",
+    "bim/ulf-a-gelenk.mesh",
+    "bim/ulf-a-gelenk.mesh"
+  ],
+  "doors": [
+    2.28,
+    6.205,
+    11.835,
+    17.465,
+    21.93
+  ],
+  "door": {
+    "leaves": [
+      "bim/ulf-a-fluegel-vorne.mesh",
+      "bim/ulf-a-fluegel-hinten.mesh"
+    ],
+    "lift": 0.097,
+    "travel": 0.65,
+    "swing": 0
+  },
+  "cab": "bim/ulf-a-fahrerplatz.mesh",
+  "lamp": "bim/ulf-a-kontrolle.mesh",
+  "digital": {
+    "digits": [
+      "bim/ulf-a-tacho-0.mesh",
+      "bim/ulf-a-tacho-1.mesh",
+      "bim/ulf-a-tacho-2.mesh",
+      "bim/ulf-a-tacho-3.mesh",
+      "bim/ulf-a-tacho-4.mesh",
+      "bim/ulf-a-tacho-5.mesh",
+      "bim/ulf-a-tacho-6.mesh",
+      "bim/ulf-a-tacho-7.mesh",
+      "bim/ulf-a-tacho-8.mesh",
+      "bim/ulf-a-tacho-9.mesh"
+    ],
+    "step": [
+      0.078,
+      0,
+      0
+    ]
+  }
+}

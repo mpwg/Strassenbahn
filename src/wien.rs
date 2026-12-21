@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Ringstraße und Franz-Josefs-Kai. Sämtliche Kartendaten liegen in Weltmetern vor.
+use crate::{
+    assets,
+    mesh::{ASPHALT, GLASS, Mesh, PAVING, xyz},
+    model::Model,
+    route::Route,
+};
+use anyhow::{Result, ensure};
+use glam::{Mat4, Vec2, Vec3};
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+mod haus;
+
+type Surface = Vec<[Vec2; 3]>;
+
+#[derive(Deserialize)]
+struct City {
+    replaced: Vec<usize>,
+    paving: Surface,
+    rails: Surface,
+    parking: Surface,
+    grass: Surface,
+    water: Surface,
+    bank: Vec<[Vec2; 2]>,
+    zebra: Surface,
+    // Höhe, Kronenradius, Stammradius, Abstand zum nächstgelegenen Gleis.
+    trees: Vec<[f32; 4]>,
+}
+
+#[derive(Deserialize)]
+struct Landmark {
+    file: Model,
+}
+
+struct Scene {
+    landmarks: Vec<Landmark>,
+    city: City,
+    crowns: Vec<Model>,
+    compact: Vec<Model>,
+    trunk: Model,
+    small_trunk: Model,
+}
+
+impl Scene {
+    fn load() -> Result<Self> {
+        let city: City = assets::load_json("wien/stadt.json")?;
+        ensure!(
+            !city.trees.is_empty()
+                && city
+                    .trees
+                    .iter()
+                    .all(|tree| tree.iter().all(|&x| x.is_finite() && x > 0.)),
+            "Ungültige Baummaße"
+        );
+        let crowns = (1..=8)
+            .map(|id| Model::load(&format!("wien/krone-{id}.mesh")))
+            .collect::<Result<_>>()?;
+        let compact = (1..=4)
+            .map(|id| Model::load(&format!("wien/krone-{id}-kompakt.mesh")))
+            .collect::<Result<_>>()?;
+        Ok(Self {
+            landmarks: assets::load_json("wien/denkmaeler.json")?,
+            city,
+            crowns,
+            compact,
+            trunk: Model::load("wien/stamm.mesh")?,
+            small_trunk: Model::load("wien/stamm-kompakt.mesh")?,
+        })
+    }
+
+    fn trees(&self, m: &mut Mesh, route: &Route, tablet: bool) {
+        for (&root, &[h, r, t, d]) in route.trees.iter().zip(&self.city.trees) {
+            let seed = root.x * 1.53 + root.y * 0.91;
+            let turn = Mat4::from_rotation_y(seed);
+            let base = (h * 0.4).clamp(1.95, 4.2);
+            let tall = h - base;
+            let far = |m: &mut Mesh| {
+                let p = xyz(root, base);
+                let top = Vec3::Y * tall;
+                let axis = Vec2::from_angle(seed);
+                for f in [axis, axis.perp()] {
+                    let x = xyz(f * r, 0.);
+                    m.leaf_card(p - x, p + x, p + x + top, p - x + top, 0x087d9949);
+                    let a = xyz(root - f * t, 0.);
+                    let b = xyz(root + f * t, 0.);
+                    let fork = Vec3::Y * (base + tall * 0.4);
+                    m.quad(a, b, b + fork, a + fork, 0x12504134);
+                }
+            };
+            if d > if tablet { 28. } else { 51. } {
+                far(m);
+                continue;
+            }
+            m.with_lod(
+                |m| {
+                    let (trunk, crowns) = if tablet || d > 22. {
+                        (&self.small_trunk, &self.compact)
+                    } else {
+                        (&self.trunk, &self.crowns)
+                    };
+                    trunk.place(
+                        m,
+                        Mat4::from_translation(xyz(root, 0.))
+                            * turn
+                            * Mat4::from_scale(Vec3::new(t, base + tall * 0.205, t)),
+                    );
+                    let crown = &crowns[(seed.abs() * 17.) as usize % crowns.len()];
+                    crown.place(
+                        m,
+                        Mat4::from_translation(xyz(root, base))
+                            * turn
+                            * Mat4::from_scale(Vec3::new(r, tall, r)),
+                    );
+                },
+                far,
+            );
+        }
+    }
+}
+
+fn scene() -> Result<&'static Scene> {
+    static DATA: OnceLock<Result<Scene, String>> = OnceLock::new();
+    DATA.get_or_init(|| Scene::load().map_err(|e| format!("{e:#}")))
+        .as_ref()
+        .map_err(|e| anyhow::anyhow!("{e}"))
+}
+
+pub fn validate() -> Result<()> {
+    scene()?;
+    Ok(())
+}
+
+fn paint(m: &mut Mesh, tris: &Surface, level: f32, color: u32) {
+    for &tri in tris {
+        let [a, b, c] = tri.map(|p| xyz(p, level));
+        m.tri(a, b, c, color);
+    }
+}
+
+fn terrain(m: &mut Mesh, r: &Route, city: &City) {
+    paint(m, &r.road, -0.025, ASPHALT | 0x777777);
+    paint(m, &city.parking, -0.025, PAVING | 0x9c9b96);
+    paint(m, &city.rails, -0.025, 0x10767470);
+    paint(m, &city.paving, -0.018, PAVING | 0xe9e5dd);
+    paint(m, &city.grass, -0.018, 0x07778c52);
+    paint(m, &city.zebra, 0., 0xe9e7db);
+    paint(m, &city.water, -3.3, GLASS | 0x406d72);
+    for &[a, b] in &city.bank {
+        m.quad(
+            xyz(a, -3.35),
+            xyz(b, -3.35),
+            xyz(b, 0.),
+            xyz(a, 0.),
+            0x877b6b,
+        );
+    }
+    for &[a, b] in &r.curbs {
+        let x = (b - a).normalize_or_zero().perp() * 0.13;
+        m.quad(
+            xyz(a - x, 0.),
+            xyz(b - x, 0.),
+            xyz(b + x, 0.),
+            xyz(a + x, 0.),
+            0x0fbdb6a8,
+        );
+    }
+}
+
+pub fn build(m: &mut Mesh, r: &Route, tablet: bool) {
+    let scene = scene().expect("Stadt Wien");
+    terrain(m, r, &scene.city);
+    haus::build(m, r, &scene.city.replaced);
+    for landmark in &scene.landmarks {
+        m.vertices.extend_from_slice(&landmark.file.vertices);
+    }
+    scene.trees(m, r, tablet);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stadt_steht_auf_beiden_grafikprofilen() {
+        validate().unwrap();
+        let route = Route::load().unwrap();
+        for tablet in [true, false] {
+            let mut mesh = Mesh::default();
+            build(&mut mesh, &route, tablet);
+            assert!(mesh.lod_pairs.len() > 350);
+            assert!(mesh.vertices.iter().all(|v| {
+                v.position
+                    .iter()
+                    .chain(&v.normal)
+                    .chain(&v.uv)
+                    .all(|n| n.is_finite())
+            }));
+            assert!(
+                mesh.vertices
+                    .iter()
+                    .any(|v| v.position[1] > 89. && v.position[0] < -800.)
+            );
+            eprintln!(
+                "Stadt, Tablet = {tablet}, {} Dreiecke, {} MiB",
+                mesh.vertices.len() / 3,
+                std::mem::size_of_val(mesh.vertices.as_slice()) / 1048576
+            );
+        }
+    }
+}

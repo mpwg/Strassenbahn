@@ -258,6 +258,9 @@ def main():
     city, paved = ground(data,line)
     city["trees"] = avenue(data,line)
     data["buildings"], codes = zip(*houses(line))
+    from wien_modelle import import_models
+    tiles = [a["MZK1000"] for _,a in layer("MZKBLATT1000OGD",line.buffer(265))]
+    city["replaced"] = import_models(ASSETS, tiles, ORIGIN, fetch, codes)
     print({k:len(v) for k,v in data.items()}, {k:len(v) for k,v in city.items()})
     dump(ASSETS / "ring.json",data)
     dump(ASSETS / "wien/stadt.json",city)
