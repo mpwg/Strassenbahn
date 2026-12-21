@@ -19,6 +19,7 @@ pub enum CityDetail {
     Full,
 }
 
+mod alltag;
 mod gleise;
 use gleise::ribbon;
 pub use gleise::tracks;
@@ -44,6 +45,7 @@ pub fn city_light(r: &Route) -> Mesh {
 }
 
 pub struct StreetLife {
+    alltag: alltag::Alltag,
     people: Rig,
     cars: Rig,
     lanes: Vec<[f32; 3]>,
@@ -51,6 +53,7 @@ pub struct StreetLife {
 impl StreetLife {
     pub fn load() -> Result<Self> {
         let life = Self {
+            alltag: alltag::Alltag::load()?,
             people: assets::load_json("leben/menschen.json")?,
             cars: assets::load_json("leben/fahrzeuge.json")?,
             lanes: assets::load_json("bahn/spuren.json")?,
@@ -62,6 +65,8 @@ impl StreetLife {
         Ok(life)
     }
     pub fn draw(&self, m: &mut Mesh, r: &Route, g: &Game, kind: usize, eye: Vec3) {
+        self.pavement(m, eye, g.clock);
+        self.alltag.traffic(m, r, g, eye);
         // Im Sichtbereich laufen die Figuren erst nach Öffnen der Türen über die Schwelle.
         for (stop, &at) in r.at.iter().enumerate() {
             if (g.s - at).abs() > 146. {
@@ -79,14 +84,21 @@ impl StreetLife {
                     (p + f.perp() * 1.23, f)
                 };
                 let n = f.perp();
-                let t = g.exchange.unwrap_or(0.);
+                let t = if serving {
+                    g.exchange.unwrap_or(0.)
+                } else {
+                    0.
+                };
                 let mut person = |j: usize, pos: Vec2, heading: Vec2, walk: Option<f32>| {
                     let base = xyz(pos, 0.20);
                     let range = eye.distance(base);
                     if range > 105. {
                         return;
                     }
+                    let (carry, gesture) = alltag::gesture(j, g.clock, walk.is_none());
                     let pose = Motion {
+                        carry,
+                        gesture,
                         clock: g.clock + j as f32 * 11.,
                         distance: walk,
                         range,

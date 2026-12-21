@@ -32,3 +32,9 @@ Der Abgleich erfolgte anhand der Aufnahmen von Kurt Rasmussen am [Universitätsr
 Die Abschnitte mit Platten oder Asphalt, Ausführung der Weichen, Maststandorte, Befestigungen, Abstände und Farben sind für das Spiel angenähert. Für die Lesbarkeit sind die Drähte und Rillen leicht verbreitert. An den Kreuzungen überlagern die Abzweige die Hauptschienen um fünf Millimeter. Die fahrbare Achse und die Bedienung der Weichen bleiben davon unabhängig.
 
 Die [Kartengrundlagen](../wien/QUELLEN.md) liefern Achsen, Abzweige und Flächen. © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Datenquelle Stadt Wien – [data.wien.gv.at](https://data.wien.gv.at/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Die berechneten Aufhängungen sind eine Bearbeitung dieser Daten. Für eigene Modelle und Werkzeuge gilt [AGPL-3.0-or-later](../../LICENSE).
+
+## Alltag am Ring
+
+`uv run tools/alltag.py` leitet aus den oben genannten Geodaten der Stadt Wien und der Streckenachse in `ring.json` die Wege und Stellplätze in `alltag.json` ab. Pro Fußweg sind Anfang und Ende in Weltkoordinaten gespeichert, pro Stellplatz Mittelpunkt und Richtung. Die Auswahl der belegten Parkflächen, Passanten, Gepäck und Laufgeschwindigkeiten sind inszeniert. Fußgänger kehren am Ende ihres Gehwegs um.
+
+`gegenkurse.json` legt für das Spiel Geschwindigkeit in m/s, Beschleunigung in m/s², Halt, Kursfolge und zeitlichen Vorlauf in Sekunden, den Versatz der Gegenhalte in Metern sowie die Modellreihenfolge fest. Die Bims holen beim Bremsen keine Zeit auf. Die Gegenhalte folgen den eigenen Halten mit festem Versatz. Reale Fahrpläne, Gegenbahnsteige und Fahrgastwechsel der entgegenkommenden Wagen werden nicht nachgebildet.
