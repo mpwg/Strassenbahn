@@ -12,3 +12,7 @@ mod rig;
 pub mod render;
 pub mod ton;
 pub mod app;
+#[cfg(target_os = "android")]
+pub use app::run_android;
+#[cfg(target_os = "android")]
+pub use winit::platform::android::activity::AndroidApp;

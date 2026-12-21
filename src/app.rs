@@ -307,3 +307,18 @@ pub fn pictures(folder: &str) -> Result<()> {
     save(&p, "Pause")?;
     Ok(())
 }
+
+#[cfg(target_os = "android")]
+mod android;
+mod screen;
+#[cfg(target_os = "android")]
+pub use android::run_android;
+#[cfg(not(target_os = "android"))]
+mod desktop;
+#[cfg(not(target_os = "android"))]
+pub use desktop::run;
+fn audio() -> Option<ton::Ton> {
+    ton::Ton::open()
+        .inspect_err(|e| eprintln!("Ton nicht verfügbar: {e:#}"))
+        .ok()
+}
