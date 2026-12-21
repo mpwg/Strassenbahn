@@ -212,6 +212,28 @@ impl StreetLife {
     }
 }
 
+// Fahrzeuge eines Abschnitts fahren im selben Strom. Die Abweichung vom
+// mittleren Abstand bleibt pro Fahrzeug unter einem Drittel der Lücke.
+pub(super) fn verkehr(
+    t: f32,
+    length: f32,
+    count: usize,
+    lane: usize,
+    i: usize,
+) -> (f32, f32, usize) {
+    let scramble = |key: usize| {
+        let v = (key as u32).wrapping_mul(0x9e3779b9);
+        (v ^ (v >> 16)).wrapping_mul(0x85ebca6b)
+    };
+    let seed = scramble(43 * lane + i + 17);
+    let wave = (lane as f32 * 2.371).sin();
+    // Integrierte weiche Geschwindigkeitsänderung des gesamten Pulks.
+    let travel = t * (9.6 + 1.6 * wave) + 4. * ((0.31 * t + wave).sin() - wave.sin());
+    let phase = 0.2 + 0.6 * ((seed & 1023) as f32 / 1023.);
+    let u = (travel + length * (i as f32 + phase) / count as f32).rem_euclid(length);
+    (u, travel, (seed >> 10) as usize)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,6 +270,24 @@ mod tests {
             assert!(f.is_normalized());
             assert!(last.distance(p) < 0.1);
             last = p;
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn autos_bleiben_auch_in_einer_kolonne_auf_abstand() {
+    for number in 2..40 {
+        let mut gaps = Vec::new();
+        let length = 30. * number as f32;
+        for i in 0..number {
+            let at = |j| verkehr(0., length, number, 5, j).0;
+            let gap = (at((i + 1) % number) - at(i)).rem_euclid(length);
+            assert!((10. ..=50.).contains(&gap));
+            gaps.push(gap);
+        }
+        if number > 4 {
+            assert!(gaps.windows(2).any(|x| (x[1] - x[0]).abs() > 2.));
         }
     }
 }

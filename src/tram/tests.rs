@@ -201,3 +201,26 @@ fn distant_opposing_tram_saves_at_least_half_the_triangles() {
         );
     }
 }
+
+#[test]
+fn mobile_kontaktflaechen_folgen_jedem_wagenkasten_unterhalb_der_schienenkoepfe() {
+    use crate::mesh::{Frustum, MeshView};
+    for t in fleet().unwrap() {
+        let mut m = Mesh {
+            view: Some(MeshView {
+                frustum: Frustum::new(Mat4::IDENTITY),
+                eye: Vec3::Y,
+                lod_scale: 1.,
+            }),
+            ..Mesh::default()
+        };
+        t.exterior(&mut m, |s| Vec2::new(0., s), 0., false);
+        let shade: Vec<_> = m.vertices.iter().filter(|v| v.color >> 24 == 14).collect();
+        assert_eq!(shade.len(), 6 * t.sections.len());
+        assert!(
+            shade
+                .iter()
+                .all(|v| (0.03..0.054).contains(&v.position[1]) && v.position[0].abs() < 1.45)
+        );
+    }
+}

@@ -141,8 +141,7 @@ impl StreetLife {
             let length = end - start;
             let count = (length / 34.).ceil() as usize;
             for j in 0..count {
-                let travel = g.clock * (7.5 + offset.abs() * 0.16);
-                let u = (travel + length * (j as f32 + 0.38) / count as f32) % length;
+                let (u, travel, style) = alltag::verkehr(g.clock, length, count, i, j);
                 let (p, f) = r.frame(start + u);
                 let base = xyz(p + f.perp() * offset, -0.023);
                 let range = eye.distance(base);
@@ -150,7 +149,7 @@ impl StreetLife {
                     self.cars.draw(
                         m,
                         basis(base, f),
-                        i * 3 + j,
+                        style,
                         Motion {
                             clock: g.clock,
                             range,

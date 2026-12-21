@@ -271,6 +271,26 @@ impl Tram {
         let mut previous = Mat4::IDENTITY;
         for (i, section) in self.sections.iter().enumerate() {
             let pose = section.pose(&track);
+            // Nur bei der mobilen Hauptkamera ohne Schattenpass. Die
+            // Schienenköpfe liegen höher und bleiben durchgehend sichtbar.
+            if m.view.is_some() {
+                let ground = |x, z| pose.transform_point3(Vec3::new(x, 0.046, z));
+                let a = section.start + if i == 0 { 0.15 } else { -0.12 };
+                let b = section.end
+                    + if i + 1 == self.sections.len() {
+                        -0.15
+                    } else {
+                        0.12
+                    };
+                let w = self.half_width + 0.085;
+                m.quad(
+                    ground(-w, a),
+                    ground(-w, b),
+                    ground(w, b),
+                    ground(w, a),
+                    0x0e262831,
+                );
+            }
             let center =
                 pose.transform_point3(Vec3::new(0., 1.6, (section.start + section.end) * 0.5));
             let small = returning
