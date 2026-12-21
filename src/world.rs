@@ -100,15 +100,15 @@ pub fn tracks(m: &mut Mesh, r: &Route) -> Result<()> {
         profile.spacing > 0 && profile.gauge > 0. && profile.wire > 3.,
         "Ungültiges Profil in bahn/profil.json"
     );
-    let path: Vec<_> = r
-        .route
-        .iter()
-        .enumerate()
-        .map(|(i, &p)| {
-            let delta = r.route[(i + 1).min(r.route.len() - 1)] - r.route[i.saturating_sub(1)];
-            (p, delta.normalize().perp())
-        })
-        .collect();
+    // Die erste Tangente läuft außerhalb des spielbaren Abschnitts auf der
+    // verlängerten Fahrbahn weiter. Bestehende Mastpositionen bleiben erhalten.
+    let (a, t) = r.frame(0.);
+    let lead = (1..=140).rev().map(|d| (a - d as f32 * t, t.perp()));
+    let track = r.route.iter().enumerate().map(|(i, &p)| {
+        let delta = r.route[(i + 1).min(r.route.len() - 1)] - r.route[i.saturating_sub(1)];
+        (p, delta.normalize().perp())
+    });
+    let path: Vec<_> = lead.chain(track).collect();
     rails(m, &profile, &path, 0., false)?;
     rails(m, &profile, &path, -profile.between, false)?;
     for &(p, n) in path.iter().step_by(profile.spacing) {
@@ -158,49 +158,58 @@ pub fn tracks(m: &mut Mesh, r: &Route) -> Result<()> {
                 basis(xyz(p + f.perp() * *x, 0.218), f) * Mat4::from_rotation_y(*yaw),
             );
         }
-        let u = xyz(n, 0.);
         let face = xyz(p + n * 3.39 - f * 1.15, 0.);
-        // Die Schriftfläche zeigt den ankommenden Fahrgästen entgegen.
-        let row = |m: &mut Mesh, label: &str, x: f32, y: f32, z: f32, w: f32, c: u32| {
-            let k = w / (label.chars().count() * 6) as f32;
-            m.text(
-                face + u * (x - w * 0.5) - xyz(f, z) + Vec3::Y * (y + 3.5 * k),
-                u * k,
-                -Vec3::Y * k,
-                label,
-                c,
-            );
-        };
-        row(m, "1", -0.83, 2.56, 0.122, 0.17, 0xffffff);
-        let label = name
-            .to_uppercase()
-            .replace('Ö', "OE")
-            .replace('Ä', "AE")
-            .replace('Ü', "UE");
-        row(
-            m,
-            &label,
-            0.17,
-            2.56,
-            0.076,
-            1.59_f32.min(label.len() as f32 * 0.15),
-            0x192331,
-        );
-        row(m, "1 PRATER", 0., 2.17, 0.132, 0.7, LIT | 0xfbb33d);
-        row(m, "3 MIN", 0., 1.98, 0.132, 0.44, LIT | 0xfbb33d);
         let disk = face + Vec3::Y * 3.35;
-        for (radius, distance, color) in [(0.49, 0.11, 0xd7162e), (0.418, 0.116, 0xfffcf4)] {
-            for i in 0..24 {
-                let point = |i: usize| {
-                    let a = i as f32 * std::f32::consts::TAU / 24.;
-                    (u * a.cos() + Vec3::Y * a.sin()) * radius
-                };
-                let o = disk - xyz(f, distance);
-                m.tri(o, o + point(i), o + point(i + 1), color);
+        let edge = |i: usize| {
+            let a = i as f32 * std::f32::consts::TAU / 32.;
+            disk + (xyz(n, 0.) * a.cos() + Vec3::Y * a.sin()) * 0.49
+        };
+        let depth = xyz(f, 0.) * 0.105;
+        for i in 0..32 {
+            m.quad(
+                edge(i) - depth,
+                edge(i + 1) - depth,
+                edge(i + 1) + depth,
+                edge(i) + depth,
+                0xb40d2b,
+            );
+        }
+        let label = name.to_uppercase();
+        for side in [1., -1.] {
+            let u = xyz(n * side, 0.);
+            let normal = xyz(-f * side, 0.);
+            let row = |m: &mut Mesh, label: &str, x: f32, y: f32, z: f32, w: f32, c: u32| {
+                let k = w / (label.chars().count() * 6) as f32;
+                m.text(
+                    face + u * (x - w * 0.5) + normal * z + Vec3::Y * (y + 3.5 * k),
+                    u * k,
+                    -Vec3::Y * k,
+                    label,
+                    c,
+                );
+            };
+            let center = disk + normal * 0.105;
+            // Die rote Einfassung ist ein Ring. Getrennte Flächen vermeiden Tiefenkonflikte.
+            for i in 0..32 {
+                let outer = edge(i) + normal * 0.105;
+                let next = edge(i + 1) + normal * 0.105;
+                let a = center.lerp(outer, 0.855);
+                let b = center.lerp(next, 0.855);
+                m.quad(outer, next, b, a, 0xd7162e);
+                m.tri(center, a, b, 0xfffcf4);
+            }
+            row(m, "HALTE", 0., 3.45, 0.125, 0.63, 0xb40d2b);
+            row(m, "STELLE", 0., 3.26, 0.125, 0.68, 0xb40d2b);
+            let width = 1.59_f32.min(label.chars().count() as f32 * 0.15);
+            if side > 0. {
+                row(m, "1", -0.83, 2.56, 0.132, 0.17, 0xffffff);
+                row(m, &label, 0.17, 2.56, 0.081, width, 0x192331);
+                row(m, "1 PRATER", 0., 2.17, 0.132, 0.7, LIT | 0xfbb33d);
+                row(m, "3 MIN", 0., 1.98, 0.132, 0.44, LIT | 0xfbb33d);
+            } else {
+                row(m, &label, 0., 2.56, 0.081, width, 0x192331);
             }
         }
-        row(m, "HALTE", 0., 3.45, 0.13, 0.63, 0xb40d2b);
-        row(m, "STELLE", 0., 3.26, 0.13, 0.68, 0xb40d2b);
     }
     Ok(())
 }

@@ -31,3 +31,18 @@ fn normalspur_und_fahrdraht_am_haltepunkt() {
         );
     }
 }
+
+#[test]
+fn gleis_laeuft_hinter_der_oper_weiter() {
+    use strassenbahn::{mesh::Mesh, world};
+    let r = Route::load().unwrap();
+    let mut m = Mesh::default();
+    world::tracks(&mut m, &r).unwrap();
+    let (a, f) = r.frame(0.);
+    for y in [0.055, 5.6] {
+        assert!(m.vertices.iter().any(|v| {
+            let p = glam::Vec2::new(v.position[0], v.position[2]);
+            (p - a).distance(-f * 140.) < 2. && (v.position[1] - y).abs() < 0.001
+        }));
+    }
+}

@@ -124,3 +124,51 @@ fn tueren_lassen_sich_selbst_bedienen_und_sichern_den_stand() {
     assert_eq!(g.next, 1);
     assert!(g.s > r.at[0]);
 }
+
+#[test]
+fn mit_sechs_weichen_zum_selben_ziel() {
+    let r = Route::load().unwrap();
+    let mut g = Game::new(&r);
+    for _ in 0..16000 {
+        let turn = g.upcoming(&r).map(|(_, dir, _)| dir);
+        g.step(
+            &r,
+            Input {
+                turn,
+                throttle: 1.,
+                assist: true,
+                ..Default::default()
+            },
+            0.03,
+        );
+        if g.finished {
+            break;
+        }
+    }
+    assert!(g.finished && g.served == 10);
+    assert_eq!(g.combo, 15);
+    assert!(g.decisions.iter().all(|d| *d == Decision::Player));
+    assert_eq!(g.score, 9 * 200 + 6 * 150 + 25 * (14 * 15 / 2));
+}
+
+#[test]
+fn zuruecksetzen_oder_zwischenhalt_verpassen() {
+    let r = Route::load().unwrap();
+    let mut g = Game::new(&r);
+    g.s = r.at[1] + 24.;
+    g.next = 1;
+    g.combo = 3;
+    fahren(
+        &mut g,
+        &r,
+        Input {
+            brake: 1.,
+            ..Default::default()
+        },
+        620,
+    );
+    assert_eq!((g.next, g.combo), (2, 4));
+    g.s = r.at[2] + 30.1;
+    fahren(&mut g, &r, Input::default(), 1);
+    assert_eq!((g.next, g.combo), (3, 0));
+}
