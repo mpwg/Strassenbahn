@@ -115,14 +115,21 @@ impl Alltag {
         None
     }
 
-    pub(super) fn traffic(&self, m: &mut Mesh, r: &Route, g: &Game, eye: Vec3) {
+    fn courses<'a>(
+        &'a self,
+        r: &'a Route,
+        clock: f32,
+    ) -> impl Iterator<Item = (usize, f32, f32)> + 'a {
         let plan = &self.fahrplan;
-        let t = g.clock + plan.vorlauf;
+        let t = clock + plan.vorlauf;
         let latest = (t / plan.folge).floor() as usize;
-        for i in (0..=latest).rev() {
-            let Some((s, v)) = self.course(r, t - i as f32 * plan.folge) else {
-                break;
-            };
+        (0..=latest).rev().map_while(move |i| {
+            let (s, v) = self.course(r, t - i as f32 * plan.folge)?;
+            Some((plan.wagen[i % plan.wagen.len()], s, v))
+        })
+    }
+    pub(super) fn traffic(&self, m: &mut Mesh, r: &Route, g: &Game, eye: Vec3) {
+        for (kind, s, v) in self.courses(r, g.clock) {
             if (s - g.s).abs() > 227. {
                 continue;
             }
@@ -135,20 +142,20 @@ impl Alltag {
                 continue;
             }
             let old = m.detail_eye.replace(eye);
-            tram::opposing(
-                m,
-                r,
-                plan.wagen[i % plan.wagen.len()],
-                s,
-                self.gleis.between,
-                v,
-            );
+            tram::opposing(m, r, kind, s, self.gleis.between, v);
             m.detail_eye = old;
         }
     }
 }
 
 impl StreetLife {
+    pub(crate) fn oncoming(&self, r: &Route, g: &Game) -> Option<(f32, f32)> {
+        self.alltag.courses(r, g.clock).find_map(|(kind, s, v)| {
+            let center = s + 0.5 * tram::length(kind) - g.s;
+            (center.abs() < 82.).then_some((center, v))
+        })
+    }
+
     pub(super) fn pavement(&self, m: &mut Mesh, eye: Vec3, clock: f32) {
         let reach = if m.view.is_some() { 55. } else { 94. };
         let center = Vec2::new(eye.x, eye.z);

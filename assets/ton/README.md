@@ -91,3 +91,5 @@ uv run --python 3.13 tools/ton.py /Pfad/zum/Arbeitsordner
 python3 tools/ton_test.py
 cargo test --lib ton::
 ```
+
+Der Gegenkurs verwendet eine zweite, unabhängig laufende Stimme der vorhandenen Rollaufnahme. Abstand und Relativgeschwindigkeit bestimmen Lautstärke und Dopplerverschiebung. Der Klang ist zur linken Seite des Wagens hin gemischt und wird während der Ansagen mit abgesenkt.

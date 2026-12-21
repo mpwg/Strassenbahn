@@ -133,6 +133,8 @@ pub(super) struct Mixer {
     step: f64,
     drive: Drive,
     rolling: Ambience,
+    passing: Ambience,
+    pass_level: f32,
     fan: Ambience,
     curve: Ambience,
     corner: f32,
@@ -160,6 +162,8 @@ impl Mixer {
             step: HZ / f64::from(rate),
             drive: Drive::default(),
             rolling: Ambience::load("rollen")?,
+            passing: Ambience::load("rollen")?,
+            pass_level: 0.,
             fan: Ambience::load("lueftung")?,
             curve: Ambience::load("kurve")?,
             corner: 0.,
@@ -199,6 +203,8 @@ impl Mixer {
             self.crossing.tails.fill((STOPPED, 0.));
             self.ducking = 0.;
             self.corner = 0.;
+            self.pass_level = 0.;
+            self.passing.pos = 0.;
             self.speech_pos = STOPPED;
             self.door_pos = STOPPED;
             self.bell.voices.fill(STOPPED);
@@ -243,6 +249,14 @@ impl Mixer {
         self.corner += (f.curve - self.corner) * (dt * 13.);
         let scrape = self.curve.sample(step * (0.82 + 0.014 * f64::from(speed)));
         let curve = 0.09 * self.corner * movement * scrape;
+        // Annäherung und Vorbeifahrt des Gegenwagens links vom Fahrer.
+        let (along, v) = f.oncoming.unwrap_or((100., 0.));
+        let relative = (speed + v) * along / (along * along + 130.).sqrt();
+        let outside = (along.abs() - 10.).max(0.);
+        let level = 0.015 * v / (1. + outside * outside * 0.008);
+        self.pass_level += (level - self.pass_level) * dt * 22.;
+        let pitch = (0.79 + 0.034 * v) * 343. / (343. - relative);
+        let passing = self.pass_level * self.passing.sample(step * f64::from(pitch));
         let joints = self.crossing.sample(f, dt, step);
         let bell = self.bell.sample(f, dt, step);
         let door = self.doors[self.door_index].play(&mut self.door_pos, step) * cab;
@@ -257,8 +271,13 @@ impl Mixer {
         let slew = if active { 35. } else { 6. };
         self.ducking += (f32::from(active) - self.ducking) * dt * slew;
         let body = motor + fan + cab * (roll + joints) + 0.46 * bell;
-        let left = body + curve + 0.43 * door + 0.71 * crowd + street;
-        let right = body + 0.64 * curve + 0.81 * door + crowd + (0.63 + 0.85 * f.door) * street;
+        let left = body + passing + curve + 0.43 * door + 0.71 * crowd + street;
+        let right = body
+            + 0.38 * passing
+            + 0.64 * curve
+            + 0.81 * door
+            + crowd
+            + (0.63 + 0.85 * f.door) * street;
         if f.muted {
             [0.; 2]
         } else {

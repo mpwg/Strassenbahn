@@ -288,3 +288,21 @@ fn restarting_in_the_same_model_cancels_the_old_trip() {
     );
     assert!(after[5280..] == expected[5280..]);
 }
+
+#[test]
+fn gegenverkehr_rollt_auf_der_linken_seite_vorbei() {
+    let none = Frame::default();
+    let passing = Frame {
+        oncoming: Some((0., 11.)),
+        ..none
+    };
+    let a = render(24000, &[(none, 500)]);
+    let b = render(24000, &[(passing, 500)]);
+    let power = |ch: usize| {
+        a.iter()
+            .zip(&b)
+            .map(|(x, y)| (x[ch] - y[ch]).powi(2))
+            .sum::<f32>()
+    };
+    assert!(power(0) > 0.1 && power(0) > power(1) * 2.);
+}

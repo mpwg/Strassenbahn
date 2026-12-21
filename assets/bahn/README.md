@@ -38,3 +38,7 @@ Die [Kartengrundlagen](../wien/QUELLEN.md) liefern Achsen, Abzweige und Flächen
 `uv run tools/alltag.py` leitet aus den oben genannten Geodaten der Stadt Wien und der Streckenachse in `ring.json` die Wege und Stellplätze in `alltag.json` ab. Pro Fußweg sind Anfang und Ende in Weltkoordinaten gespeichert, pro Stellplatz Mittelpunkt und Richtung. Die Auswahl der belegten Parkflächen, Passanten, Gepäck und Laufgeschwindigkeiten sind inszeniert. Fußgänger kehren am Ende ihres Gehwegs um.
 
 `gegenkurse.json` legt für das Spiel Geschwindigkeit in m/s, Beschleunigung in m/s², Halt, Kursfolge und zeitlichen Vorlauf in Sekunden, den Versatz der Gegenhalte in Metern sowie die Modellreihenfolge fest. Die Bims holen beim Bremsen keine Zeit auf. Die Gegenhalte folgen den eigenen Halten mit festem Versatz. Reale Fahrpläne, Gegenbahnsteige und Fahrgastwechsel der entgegenkommenden Wagen werden nicht nachgebildet.
+
+## Bewegungen im Führerstand
+
+Die vier Einträge in `federung.json` entsprechen E2, ULF A, ULF B und Flexity. `omega` steuert das Abklingen in 1/s, `quer` und `laengs` die Kopfbewegung je Beschleunigung, `hub` die Anregung durch das Gleis in Metern. Die Werte sind für eine ruhige Kamera abgestimmt und keine Messdaten. Die Längsbewegung ist auf 23 mm, die Querbewegung auf 27 mm begrenzt. Fahrverhalten und Weichenwertung bleiben unabhängig davon.

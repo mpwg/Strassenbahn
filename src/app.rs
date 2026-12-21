@@ -13,6 +13,7 @@ use winit::{
     event::TouchPhase,
     keyboard::KeyCode::{self, *},
 };
+mod federung;
 mod hud;
 pub use hud::Button;
 use hud::Hud;
@@ -22,6 +23,7 @@ pub struct Play {
     pub game: Game,
     pub keys: Controls,
     street: world::StreetLife,
+    federung: federung::Federung,
     pub kind: usize,
     pub selected: usize,
     pub started: bool,
@@ -44,6 +46,7 @@ impl Play {
         world::tracks(&mut mesh::Mesh::default(), &route)?;
         Ok(Self {
             street: world::StreetLife::load()?,
+            federung: federung::Federung::load()?,
             game: Game::new(&route),
             route,
             keys: Controls {
@@ -74,6 +77,7 @@ impl Play {
     fn start(&mut self, fresh: bool) {
         if fresh || !self.running() {
             self.game = Game::new(&self.route);
+            self.federung.reset();
             self.kind = self.selected;
             self.started = true;
             self.first_announcement = true;
@@ -155,7 +159,10 @@ impl Play {
         let mut i = self.keys.input();
         i.manual = self.manual;
         i.assist = self.assist;
+        let prev = self.game.speed;
         let ev = self.game.step(&self.route, i, dt);
+        self.federung
+            .step(self.kind, &self.route, &self.game, prev, dt);
         if self.game.finished {
             self.pause();
         }
@@ -170,6 +177,7 @@ impl Play {
             curve: (f(g.s - 4.).angle_to(f(g.s + 4.)).abs() * 3.).min(1.),
             bell: self.keys.horn || self.keys.pressed(KeyH),
             switch: ev.switch,
+            oncoming: self.street.oncoming(&self.route, g),
             next: if std::mem::take(&mut self.first_announcement) {
                 Some(0)
             } else {
@@ -196,11 +204,14 @@ impl Play {
         }
         let look = self.keys.look;
         if self.cockpit {
-            let eye = tram::eye(r, kind, s);
-            let dir = Vec2::from_angle(look.x).rotate(tram::forward(r, kind, s));
+            let cab = tram::forward(r, kind, s);
+            let motion = self.federung.position;
+            let eye = tram::eye(r, kind, s) + xyz(cab.perp() * motion.x + cab * motion.z, motion.y);
+            let dir = Vec2::from_angle(look.x).rotate(cab);
+            let nod = 0.18 * motion.z * look.x.cos();
             return View {
                 eye,
-                target: eye + xyz(dir, (-0.19 - look.y).tan()),
+                target: eye + xyz(dir, (-0.19 - look.y - nod).tan()),
                 fov: 64f32.to_radians(),
             };
         }
