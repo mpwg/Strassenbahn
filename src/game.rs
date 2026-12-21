@@ -74,8 +74,9 @@ impl Game {
     pub const END: f32 = 3.85;
     pub const SIGNAL: f32 = 96.;
     pub fn door(&self) -> f32 {
-        self.exchange
-            .map_or(0., |t| (t.min(Self::END - t) / (Self::END - Self::READY)).clamp(0., 1.))
+        self.exchange.map_or(0., |t| {
+            (t.min(Self::END - t) / (Self::END - Self::READY)).clamp(0., 1.)
+        })
     }
     pub fn dist(&self, r: &Route) -> f32 {
         r.at[self.next] - self.s
