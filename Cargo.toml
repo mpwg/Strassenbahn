@@ -10,6 +10,8 @@ default-run = "strassenbahn"
 [dependencies]
 anyhow = "1"
 bytemuck = { version = "1", features = ["derive"] }
+cpal = "0.18"
+crossbeam-queue = "0.3"
 earcutr = "0.5"
 egui = { version = "0.38", features = ["default_fonts"] }
 egui-wgpu = { version = "0.38", default-features = false }
