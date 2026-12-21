@@ -107,6 +107,8 @@ impl Route {
     pub fn clear_view(&self, origin: Vec2, eye: Vec2) -> f32 {
         let ray = eye - origin;
         let mut reach = 1.;
+        // Die Umrisse enthalten weder Gesimse noch vorspringende Fassadenteile.
+        let margin = 3.0 / ray.length().max(0.01);
         for h in &self.buildings {
             if h.height < 3. {
                 continue;
@@ -119,10 +121,10 @@ impl Route {
                 }
                 let t = (a - origin).perp_dot(edge) / denominator;
                 if t > 0.
-                    && t < reach
+                    && t - margin < reach
                     && (0.0..=1.).contains(&((a - origin).perp_dot(ray) / denominator))
                 {
-                    reach = (t - 0.8 / ray.length()).max(0.);
+                    reach = (t - margin).max(0.);
                 }
             }
         }

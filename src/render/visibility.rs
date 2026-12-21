@@ -10,9 +10,30 @@ pub(super) struct Block {
     far: Option<Range<u32>>,
     center: Vec3,
     radius: Vec3,
+    tree: bool,
 }
 
 impl Block {
+    // Beim Schwenken nahe Bäume als Ganzes ausblenden. Die Schattenkarte,
+    // der Führerstand und Bäume hinter der Bahn bleiben davon unberührt.
+    fn obscures(&self, eye: Vec3, target: Vec3) -> bool {
+        if !self.tree {
+            return false;
+        }
+        let ray = (target - eye).with_y(0.);
+        let offset = (self.center - eye).with_y(0.);
+        let d = ray.length_squared();
+        if d < 25. {
+            return false;
+        }
+        let along = offset.dot(ray) / d;
+        if !(-0.15..0.94).contains(&along) {
+            return false;
+        }
+        let width = self.radius.x.max(self.radius.z) + 1.2;
+        (offset - ray * along).length_squared() < width * width
+    }
+
     fn select(&self, eye: Vec3, detail: f32) -> Range<u32> {
         if let Some(far) = &self.far {
             // Der nächstgelegene Punkt zählt auch bei sehr langen Fassaden.
@@ -30,11 +51,14 @@ pub(super) fn visible_ranges(
     vp: Mat4,
     eye: Vec3,
     detail: f32,
+    target: Option<Vec3>,
 ) -> impl Iterator<Item = Range<u32>> {
     let frustum = Frustum::new(vp);
     let mut visible = blocks
         .iter()
-        .filter(move |b| frustum.intersects(b.center, b.radius))
+        .filter(move |b| {
+            frustum.intersects(b.center, b.radius) && !target.is_some_and(|at| b.obscures(eye, at))
+        })
         .map(move |b| b.select(eye, detail))
         .peekable();
 
@@ -98,6 +122,7 @@ fn partition_grid(mesh: &Mesh, width: f32) -> (Vec<u32>, Vec<Block>) {
         blocks.push(Block {
             range: start..indices.len() as u32,
             far: None,
+            tree: false,
             center: (max + min) * 0.5,
             radius: (max - min) * 0.5,
         });
@@ -137,9 +162,12 @@ fn partition_grid(mesh: &Mesh, width: f32) -> (Vec<u32>, Vec<Block>) {
             radius,
             range: append(near),
             far: None,
+            tree: false,
         });
     }
     for (block, (_, _, _, far)) in blocks[first..].iter_mut().zip(objects) {
+        // Die Fernstufe der Bäume beginnt mit der Blattmaske (Material 8).
+        block.tree = mesh.vertices[far.start].color >> 24 == 8;
         block.far = Some(append(far));
     }
     (indices, blocks)
@@ -200,6 +228,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_a_tree_between_camera_and_tram_is_hidden_as_one_object() {
+        let mut b = Block {
+            center: Vec3::new(0., 6., 0.4),
+            radius: Vec3::splat(1.),
+            tree: true,
+            far: None,
+            range: 0..3,
+        };
+        let eye = Vec3::new(0., 7., -8.);
+        let aim = Vec3::new(0., 2., 9.);
+        assert!(b.obscures(eye, aim));
+        b.tree = false;
+        assert!(!b.obscures(eye, aim));
+        b.tree = true;
+        b.center.z = 11.;
+        assert!(!b.obscures(eye, aim));
+        b.center = Vec3::new(13., 6., 0.);
+        assert!(!b.obscures(eye, aim));
+    }
+
+    #[test]
     fn lod_switches_whole_objects_and_preserves_surrounding_geometry() {
         let mut mesh = Mesh::default();
         let face = |mesh: &mut Mesh, color| mesh.tri(Vec3::ZERO, Vec3::X, Vec3::Y, color);
@@ -216,7 +265,7 @@ mod tests {
         let (indices, blocks) = partition_grid(&mesh, 16.);
         assert_eq!(indices.len(), mesh.vertices.len());
         let colors = |eye, radius| {
-            let mut selected: Vec<_> = visible_ranges(&blocks, Mat4::IDENTITY, eye, radius)
+            let mut selected: Vec<_> = visible_ranges(&blocks, Mat4::IDENTITY, eye, radius, None)
                 .flatten()
                 .step_by(3)
                 .map(|index| mesh.vertices[indices[index as usize] as usize].color)
@@ -236,9 +285,10 @@ mod tests {
             center: Vec3::new(if i == 3 { 5. } else { 0. }, 0., 0.5),
             radius: Vec3::splat(0.1),
             far: None,
+            tree: false,
             range: (3 * i) as u32..(3 * i + 3) as u32,
         });
-        let draws = visible_ranges(&blocks, Mat4::IDENTITY, Vec3::ZERO, 0.)
+        let draws = visible_ranges(&blocks, Mat4::IDENTITY, Vec3::ZERO, 0., None)
             .flat_map(|span| pages(span, 6))
             .collect::<Vec<_>>();
         assert_eq!(draws, [(0, 0..6), (1, 0..3), (2, 0..6)]);
@@ -316,7 +366,7 @@ mod tests {
         let vp = glam::camera::rh::proj::directx::perspective(1., 1., 0.1, 150.);
         let count = |width| {
             let (_, blocks) = partition_grid(&mesh, width);
-            visible_ranges(&blocks, vp, Vec3::ZERO, 0.)
+            visible_ranges(&blocks, vp, Vec3::ZERO, 0., None)
                 .map(|span| span.len())
                 .sum::<usize>()
         };
@@ -337,7 +387,7 @@ mod tests {
         }
         let (_, blocks) = partition(&mesh);
         let vp = glam::camera::rh::proj::directx::perspective(1.0, 1., 0.1, 150.);
-        let visible: Vec<_> = visible_ranges(&blocks, vp, Vec3::ZERO, 0.).collect();
+        let visible: Vec<_> = visible_ranges(&blocks, vp, Vec3::ZERO, 0., None).collect();
         assert_eq!(visible.len(), 1);
         assert_eq!(visible[0].len(), 3);
     }

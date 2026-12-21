@@ -209,10 +209,17 @@ impl Play {
         let ahead = (p - tail).normalize_or(f);
         let aim = tail.lerp(p, 0.52);
         let delta = Vec2::from_angle(look.x).rotate(aim - tail + ahead * 10. - ahead.perp() * 2.85);
+        let side = look.x.sin().abs();
+        let target = aim + ahead * 5. * (1. - side);
+        let desired = aim - delta * (1. + 0.12 * side);
+        let reach = r
+            .clear_view(target, desired)
+            .min(wien::camera_limit(target, desired));
+        let eye = target.lerp(desired, reach);
         View {
-            eye: xyz(aim - delta, (8.35 + look.y * 7.).max(2.)),
-            target: xyz(aim + ahead * 5., 2.05),
-            fov: 50f32.to_radians(),
+            eye: xyz(eye, (8.35 + look.y * 7. + (1. - reach) * 7.).max(2.)),
+            target: xyz(target, 2.05 + side * reach * 2.35),
+            fov: (50. + side * 5.).to_radians(),
         }
     }
     fn draw(
@@ -273,36 +280,79 @@ pub fn pictures(folder: &str) -> Result<()> {
         gfx.save(cmd, &canvas, &format!("{folder}/{name}.png"))
     };
     save(&p, "Auswahl")?;
-    p.key(Enter);
-    p.tick(0.1);
-    save(&p, "Oper")?;
+    p.assist = true;
     for kind in 0..4 {
-        p.kind = kind;
-        p.game.next = kind + 1;
-        p.game.s = p.route.at[p.game.next] - 84.;
-        for (v, s) in p.game.decisions.iter_mut().zip(&p.route.switches) {
-            *v = if *s <= p.game.s + 3. {
-                crate::game::Decision::Auto
-            } else {
-                crate::game::Decision::Pending
-            };
-        }
-        p.game.exchange = None;
-        p.game.speed = 9.;
+        p.selected = kind;
+        p.key(Enter);
+        p.keys.held.insert(KeyW);
         p.cockpit = false;
-        save(&p, &format!("Fahrt-{kind}"))?;
-        p.cockpit = true;
-        save(&p, &format!("Kabine-{kind}"))?;
+        p.touch_ui = false;
+        let photo = p.route.at[kind + 1] - 84.;
+        if kind == 3 {
+            p.tick(0.08);
+            save(&p, "Oper")?;
+        }
+        // Zeit vorspulen, die Fahrregeln und der Punktestand bleiben dieselben.
+        while !p.game.finished {
+            anyhow::ensure!(
+                p.game.clock < 540.,
+                "Vergleichsfahrt stockt bei Halt {}",
+                p.game.next + 1
+            );
+            let old = p.game.s;
+            if let Some((_, dir, left)) = p.game.upcoming(&p.route)
+                && left < 34.
+            {
+                p.keys.turn_key = Some(dir);
+            }
+            p.tick(0.05);
+            let new_s = p.game.s;
+            let at = |s: f32| old < s && s <= new_s;
+            if at(photo) {
+                p.cockpit = false;
+                save(&p, &format!("Fahrt-{kind}"))?;
+                p.cockpit = true;
+                save(&p, &format!("Kabine-{kind}"))?;
+            }
+            if kind != 3 {
+                continue;
+            }
+            if at(p.route.switches[0] - 37.) {
+                p.touch_ui = true;
+                p.cockpit = true;
+                save(&p, "Weiche")?;
+                p.keys.look.x = 0.95;
+                save(&p, "Seitenblick")?;
+                p.keys.look = Vec2::ZERO;
+                p.pause();
+                save(&p, "Pause")?;
+                p.key(KeyP);
+                p.keys.held.insert(KeyW);
+                p.touch_ui = false;
+            }
+            for (s, yaw, pitch, name) in [
+                (175., 1.45, -0.26, "Staatsoper"),
+                (1070., -0.91, -0.52, "Parlament"),
+                (1340., -1.05, -0.55, "Rathaus"),
+                (1412., 1.84, -0.25, "Burgtheater"),
+                (1793., -0.55, -0.43, "Schottentor"),
+                (3429., -0.82, 0.61, "Donaukanal"),
+                (3805., -1.05, -0.34, "Urania"),
+            ] {
+                if at(s) {
+                    p.cockpit = false;
+                    p.keys.look = Vec2::new(yaw, pitch);
+                    save(&p, name)?;
+                    p.keys.look = Vec2::ZERO;
+                }
+            }
+        }
+        anyhow::ensure!(
+            p.game.served == 10 && p.game.combo == 15,
+            "Unvollständige Fahrt"
+        );
     }
-    p.game.decisions.fill(crate::game::Decision::Pending);
-    p.game.s = p.route.switches[0] - 37.;
-    p.game.next = p.route.at.partition_point(|s| *s < p.game.s);
-    p.touch_ui = true;
-    save(&p, "Weiche")?;
-    p.keys.look.x = 0.95;
-    save(&p, "Seitenblick")?;
-    p.pause();
-    save(&p, "Pause")?;
+    save(&p, "Ziel")?;
     Ok(())
 }
 
@@ -319,4 +369,28 @@ fn audio() -> Option<ton::Ton> {
     ton::Ton::open()
         .inspect_err(|e| eprintln!("Ton nicht verfügbar: {e:#}"))
         .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn schwenk_vor_der_auskragenden_fassade_des_burgtheaters() {
+        let mut p = Play::new().unwrap();
+        p.key(Enter);
+        p.keys.look = Vec2::new(-1.43, -0.05);
+        let v = p.view(1412., p.kind);
+        assert!(v.eye.x < -683.6, "Kamera in der Fassade bei {:?}", v.eye);
+    }
+    #[test]
+    fn schwenk_bleibt_vor_den_haeusern_am_kai() {
+        let mut p = Play::new().unwrap();
+        p.key(Enter);
+        let s = 2967.;
+        p.keys.look = Vec2::new(-1.45, 0.64);
+        let v = p.view(s, p.kind);
+        let eye = Vec2::new(v.eye.x, v.eye.z);
+        let target = Vec2::new(v.target.x, v.target.z);
+        assert!(p.route.clear_view(target, eye) > 0.999);
+    }
 }

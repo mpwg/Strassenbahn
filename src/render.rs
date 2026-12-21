@@ -676,7 +676,9 @@ impl Renderer {
         );
     }
 
-    fn geometry(&self, pass: &mut RenderPass<'_>, vp: Mat4, eye: Vec3, main: bool) {
+    fn geometry(&self, pass: &mut RenderPass<'_>, vp: Mat4, view: &View, main: bool) {
+        let eye = view.eye;
+        let target = (main && eye.y > 3.).then_some(view.target);
         let mut current = None;
         // Mittel und Hoch verwenden bei gemeinsamem Puffer immer die Nahmodelle.
         let radius = if self.quality == Quality::Tablet {
@@ -684,7 +686,7 @@ impl Renderer {
         } else {
             f32::INFINITY
         };
-        for span in visibility::visible_ranges(&self.city.blocks, vp, eye, radius) {
+        for span in visibility::visible_ranges(&self.city.blocks, vp, eye, radius, target) {
             for (page, range) in visibility::pages(span, self.city.page_size) {
                 if current != Some(page) {
                     pass.set_vertex_buffer(0, self.city.vertices[page].slice(..));
@@ -802,7 +804,7 @@ impl Renderer {
                 ..Default::default()
             });
             self.pipes.cast.bind(&mut pass);
-            self.geometry(&mut pass, light, view.eye, false);
+            self.geometry(&mut pass, light, &view, false);
         }
         #[cfg(target_os = "macos")]
         if self.ray_tracing && self.pipes.mirror.is_some() {
@@ -841,7 +843,7 @@ impl Renderer {
             self.geometry(
                 &mut pass,
                 vp * Mat4::from_scale(Vec3::new(1., -1., 1.)),
-                view.eye,
+                &view,
                 false,
             );
         }
@@ -868,7 +870,7 @@ impl Renderer {
             });
             pass.set_pipeline(&self.pipes.scene);
             pass.set_bind_group(0, &t.scene, &[]);
-            self.geometry(&mut pass, vp, view.eye, true);
+            self.geometry(&mut pass, vp, &view, true);
             self.pipes.sky.bind(&mut pass);
             pass.draw(0..3, 0..1);
         }

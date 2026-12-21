@@ -40,8 +40,57 @@ struct Landmark {
     file: Model,
 }
 
+// Die vermessenen Fassaden ragen teilweise über den Kartengrundriss hinaus.
+// 24 Stützgeraden bilden eine konvexe Hülle, die sich bei jedem Schwenk
+// günstig gegen die Sichtlinie vom Wagen zur Kamera schneiden lässt.
+struct Hull([(Vec2, f32); 24]);
+impl Hull {
+    fn new(model: &Model) -> Self {
+        Self(std::array::from_fn(|i| {
+            let n = Vec2::from_angle(std::f32::consts::TAU * i as f32 / 24.);
+            let extent = model
+                .vertices
+                .iter()
+                .map(|v| {
+                    let [x, _, z] = v.position;
+                    n.dot(Vec2::new(x, z))
+                })
+                .fold(f32::NEG_INFINITY, f32::max);
+            (n, extent + 1.25)
+        }))
+    }
+    fn reach(&self, origin: Vec2, ray: Vec2) -> f32 {
+        let (mut enter, mut exit) = (0f32, 1f32);
+        for &(n, extent) in &self.0 {
+            let k = n.dot(ray);
+            let d = extent - n.dot(origin);
+            if k < 0. {
+                enter = enter.max(d / k);
+            } else if k > 0. {
+                exit = exit.min(d / k);
+            } else if d < 0. {
+                return 1.;
+            }
+            if enter >= exit {
+                return 1.;
+            }
+        }
+        // Ein weiter Innenhof kann Teil der konvexen Hülle sein.
+        if enter > 0. { enter } else { 1. }
+    }
+}
+pub(crate) fn camera_limit(target: Vec2, desired: Vec2) -> f32 {
+    scene()
+        .expect("Geprüfte Stadt")
+        .hulls
+        .iter()
+        .map(|h| h.reach(target, desired - target))
+        .fold(1., f32::min)
+}
+
 struct Scene {
     landmarks: Vec<Landmark>,
+    hulls: Vec<Hull>,
     city: City,
     style: haus::Style,
     bench: Model,
@@ -70,8 +119,10 @@ impl Scene {
         let compact = (1..=4)
             .map(|id| Model::load(&format!("wien/krone-{id}-kompakt.mesh")))
             .collect::<Result<_>>()?;
+        let landmarks: Vec<Landmark> = assets::load_json("wien/denkmaeler.json")?;
         Ok(Self {
-            landmarks: assets::load_json("wien/denkmaeler.json")?,
+            hulls: landmarks.iter().map(|l| Hull::new(&l.file)).collect(),
+            landmarks,
             city,
             style: haus::Style::load()?,
             bench: Model::load("wien/bank-kompakt.mesh")?,
