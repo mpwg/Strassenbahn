@@ -9,5 +9,7 @@
   {"id":"001159", "name":"Universität Wien",         "file":"wien/uni.mesh",        "ground":19.2, "wall":"dfd1bd", "roof":"6c9185", "bay":4.5, "floor":5.45},
   {"id":"000983", "name":"Börse",                    "file":"wien/boerse.mesh",     "ground":13.6, "wall":"c78366", "roof":"6a7569", "bay":3.7, "floor":5.1},
   {"id":"001008", "name":"Ringturm",                 "file":"wien/ringturm.mesh",   "ground":8.0,  "wall":"c4c6bf", "roof":"62696a", "bay":2.35,"floor":3.5},
-  {"id":"103428", "name":"Urania",                   "file":"wien/urania.mesh",     "ground":8.0,  "wall":"eee2ce", "roof":"6c8581", "bay":3.7, "floor":4.12}
+  {"id":"103428", "name":"Urania",                   "file":"wien/urania.mesh",     "ground":8.0,  "wall":"eee2ce", "roof":"6c8581", "bay":3.7, "floor":4.12},
+  {"id":"128619", "name":"Votivkirche",              "file":"wien/votivkirche.mesh", "ground":21.1,"wall":"d3c9b9","roof":"71817b","bay":3.55,"floor":6.2},
+  {"id":"A04329", "name":"Äußeres Burgtor",          "file":"wien/burgtor.mesh",    "ground":22.2,"wall":"dbd2b9","roof":"818477","bay":4.3,"floor":6.1}
 ]

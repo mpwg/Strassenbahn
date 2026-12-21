@@ -12,6 +12,7 @@ use serde::Deserialize;
 use std::sync::OnceLock;
 
 mod haus;
+mod strasse;
 
 type Surface = Vec<[Vec2; 3]>;
 
@@ -22,6 +23,7 @@ struct City {
     lights: Vec<[Vec2; 2]>,
     benches: Vec<[Vec2; 2]>,
     lanes: Vec<[Vec2; 2]>,
+    signals: Vec<(Vec2, Vec2, i8)>,
     paving: Surface,
     rails: Surface,
     parking: Surface,
@@ -44,6 +46,7 @@ struct Scene {
     style: haus::Style,
     bench: Model,
     lamp: Model,
+    details: Model,
     crowns: Vec<Model>,
     compact: Vec<Model>,
     trunk: Model,
@@ -73,6 +76,7 @@ impl Scene {
             style: haus::Style::load()?,
             bench: Model::load("wien/bank-kompakt.mesh")?,
             lamp: Model::load("wien/laterne.mesh")?,
+            details: Model::load("wien/platz-und-kai.mesh")?,
             crowns,
             compact,
             trunk: Model::load("wien/stamm.mesh")?,
@@ -105,7 +109,7 @@ impl Scene {
             }
             m.with_lod(
                 |m| {
-                    let (trunk, crowns) = if tablet || d > 22. {
+                    let (trunk, crowns) = if tablet || d > 14. {
                         (&self.small_trunk, &self.compact)
                     } else {
                         (&self.trunk, &self.crowns)
@@ -156,16 +160,9 @@ fn terrain(m: &mut Mesh, r: &Route, city: &City) {
     paint(m, &city.paving, -0.018, PAVING | 0xe9e5dd);
     paint(m, &city.grass, -0.018, 0x07778c52);
     paint(m, &city.zebra, 0., 0xe9e7db);
-    paint(m, &city.water, -3.3, GLASS | 0x406d72);
-    for &[a, b] in &city.bank {
-        m.quad(
-            xyz(a, -3.35),
-            xyz(b, -3.35),
-            xyz(b, 0.),
-            xyz(a, 0.),
-            0x877b6b,
-        );
-    }
+    paint(m, &city.water, -1.32, GLASS | 0x406d72);
+    strasse::railing(m, &city.bank);
+    strasse::lights(m, &city.signals);
     for &[a, b] in &city.lanes {
         let x = (b - a).normalize_or_zero().perp() * 0.066;
         m.quad(
@@ -205,6 +202,7 @@ pub fn build(m: &mut Mesh, r: &Route, tablet: bool) {
     for landmark in &scene.landmarks {
         m.vertices.extend_from_slice(&landmark.file.vertices);
     }
+    m.vertices.extend_from_slice(&scene.details.vertices);
     scene.trees(m, r, tablet);
 }
 

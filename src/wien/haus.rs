@@ -29,6 +29,8 @@ struct Parts {
     shops: Vec<Shop>,
     awning: Model,
     windows: Vec<Model>,
+    displays: BTreeMap<String, Model>,
+    reveals: Vec<Model>,
     wall_slot: u32,
     accent_slot: u32,
     sign_slot: u32,
@@ -58,6 +60,9 @@ impl Style {
         ensure!(
             !parts.shops.is_empty()
                 && !parts.windows.is_empty()
+                && !parts.displays.is_empty()
+                && !parts.reveals.is_empty()
+                && parts.shops.iter().all(|s| s.n > 0)
                 && parts.height > 0.
                 && parts.bay_width > 0.
                 && parts.awning_width > 0.,
@@ -122,7 +127,10 @@ impl Style {
             if city.replaced.binary_search(&i).is_ok() {
                 continue;
             }
-            let seed = (h.base[0].x.mul_add(4.3, h.base[0].y * 2.7)).abs() as usize;
+            let Some(&corner) = h.base.first() else {
+                continue;
+            };
+            let seed = (corner.x.mul_add(4.3, h.base[0].y * 2.7)).abs() as usize;
             let wall = self.walls[seed % self.walls.len()];
             let roof = self.roofs[(seed / 7) % self.roofs.len()];
             let floors = h.storeys();
@@ -201,9 +209,28 @@ impl Style {
                     }
                 }
             }
+            if let Some(survey) = &h.survey {
+                let v = |id: usize| survey.vertices[id] + Vec3::Y * h.height;
+                for &[i, j, k] in &survey.panels {
+                    m.tri(v(i), v(j), v(k), roof);
+                }
+                for &[i, j] in &survey.sides {
+                    let a = v(i);
+                    let b = v(j);
+                    let x = a.with_y(h.height);
+                    let y = b.with_y(h.height);
+                    if x != a {
+                        m.tri(a, b, x, wall);
+                    }
+                    if b != y {
+                        m.tri(b, y, x, wall);
+                    }
+                }
+            }
+            // Die Traufplatte schließt Zentimeterlücken zum vereinfachten Grundriss.
             if let Ok(indices) = earcutr::earcut(&points, &[], 2) {
                 for ids in indices.as_chunks::<3>().0 {
-                    let [a, b, c] = ids.map(|i| xyz(h.base[i], h.height));
+                    let [a, b, c] = ids.map(|i| xyz(h.base[i], h.height - 0.035));
                     m.tri(a, b, c, roof);
                 }
             }
@@ -275,7 +302,27 @@ impl Front<'_> {
             let full = !light && (center.length() < 220. || sign.is_some());
             let model = if full { &shop.full } else { &shop.light };
             model.place_tinted(m, self.transform(x, 0., sx, sy), &tint);
-            if (sign.is_some() || (!light && seed % 4 == 0)) && w > 5. {
+            if full {
+                let display = match sign.map(|s| s.1.as_str()) {
+                    Some("HEMPS VIENNA" | "TRAFIK" | "OPERN APOTHEKE") => "bottles",
+                    Some("NOODLEZ" | "KENT" | "AIDA") => "cafe",
+                    Some("123 GOLD") => "watches",
+                    Some("STEPANEK" | "GLASSWING") => "fashion",
+                    _ => "products",
+                };
+                for bay in 0..shop.n {
+                    let shift = (bay as f32 + 0.5 - shop.n as f32 * 0.5) * parts.bay_width * sx;
+                    let transform = self.transform(x + shift, 0., sx, sy);
+                    parts.reveals[(seed + bay) % parts.reveals.len()]
+                        .place_tinted(m, transform, &tint);
+                    if bay > 0
+                        && let Some(model) = parts.displays.get(display)
+                    {
+                        model.place_tinted(m, transform, &tint);
+                    }
+                }
+            }
+            if (sign.is_some() || (!light && seed.is_multiple_of(4))) && w > 5. {
                 parts.awning.place_tinted(
                     m,
                     self.transform(x, 3.06 * sy, (w - 0.44) / parts.awning_width, 1.),
@@ -283,7 +330,7 @@ impl Front<'_> {
                 );
             }
             if let Some((_, name, _)) = sign {
-                let chars = (6 * name.chars().count() - 1) as f32;
+                let chars = (6 * name.chars().count()).saturating_sub(1).max(1) as f32;
                 let unit = (w * 0.8 / chars).min(0.062 * sy);
                 let depth = if full { 0.29 } else { 0.14 };
                 let start = center - self.axis * (unit * chars / 2.) + self.axis.perp() * depth;
