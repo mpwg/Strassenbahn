@@ -137,3 +137,47 @@ fn rejects_bogies_outside_the_body_and_doors_across_a_bellows() {
     car.doors[1] = car.sections[0].end - 0.05;
     assert!(car.verify().is_err());
 }
+
+#[test]
+fn opposing_tram_faces_the_other_way_on_the_left_track_with_its_own_display() {
+    let line = Route::load().unwrap();
+    let s = line.at[0] + 74.;
+    let (here, f) = line.frame(s);
+    for kind in 0..4 {
+        let mut m = Mesh::default();
+        opposing(&mut m, &line, kind, s, 3.3, 10.);
+        let mut near = Mesh::default();
+        draw(&mut near, &line, kind, s, 0., false, 10.);
+        let amber = |m: &Mesh| m.vertices.iter().filter(|v| v.color == 0x01fc921c).count();
+        assert_ne!(amber(&m), amber(&near));
+        let p = here - f.perp() * 3.3;
+        let points = m
+            .vertices
+            .iter()
+            .map(|v| Vec2::new(v.position[0], v.position[2]) - p);
+        assert!(points.clone().all(|d| d.dot(f) > -0.1));
+        assert!(points.clone().any(|d| d.dot(f) > length(kind) - 0.25));
+        assert!(
+            points
+                .filter(|d| d.dot(f) < 1.)
+                .all(|d| d.dot(f.perp()).abs() < 1.8)
+        );
+    }
+}
+
+#[test]
+fn door_status_reaches_both_the_control_and_the_indicators() {
+    for car in fleet().unwrap() {
+        let closed = straight(car, 0., true, 0.);
+        let open = straight(car, 1., true, 0.);
+        let mut min_x = f32::INFINITY;
+        let mut max_x = f32::NEG_INFINITY;
+        for (off, on) in closed.vertices.iter().zip(&open.vertices) {
+            if off.color != on.color {
+                min_x = min_x.min(on.position[0]);
+                max_x = max_x.max(on.position[0]);
+            }
+        }
+        assert!(max_x - min_x > 0.1, "Nur der einzelne Türtaster reagiert");
+    }
+}

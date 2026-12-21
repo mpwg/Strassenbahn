@@ -10,47 +10,60 @@
     {
       "start": 0,
       "end": 7.78,
+      "shell": "bim/flexity-kasten-1.mesh",
+      "destination": [
+        "bim/flexity-ziel-1-0.mesh",
+        "bim/flexity-ziel-1-1.mesh"
+      ],
       "guides": [
         3.9,
         8.16
       ],
-      "shell": "bim/flexity-kasten-1.mesh"
+      "distant": "bim/flexity-fern-1.mesh"
     },
     {
       "start": 8.54,
       "end": 13.95,
+      "shell": "bim/flexity-kasten-2.mesh",
+      "destination": [
+        "bim/flexity-ziel-2-0.mesh",
+        "bim/flexity-ziel-2-1.mesh"
+      ],
       "guides": [
         8.16,
         14.33
       ],
-      "shell": "bim/flexity-kasten-2.mesh"
+      "distant": "bim/flexity-fern-2.mesh"
     },
     {
       "start": 14.71,
       "end": 19.29,
+      "shell": "bim/flexity-kasten-3.mesh",
       "guides": [
         14.33,
         19.67
       ],
-      "shell": "bim/flexity-kasten-3.mesh"
+      "distant": "bim/flexity-fern-3.mesh"
     },
     {
       "start": 20.05,
       "end": 25.46,
+      "shell": "bim/flexity-kasten-4.mesh",
       "guides": [
         19.67,
         25.84
       ],
-      "shell": "bim/flexity-kasten-4.mesh"
+      "distant": "bim/flexity-fern-4.mesh"
     },
     {
       "start": 26.22,
       "end": 34.0,
+      "shell": "bim/flexity-kasten-5.mesh",
       "guides": [
         25.84,
         30.1
       ],
-      "shell": "bim/flexity-kasten-5.mesh"
+      "distant": "bim/flexity-fern-5.mesh"
     }
   ],
   "bogie": "bim/flexity-fahrwerk.mesh",

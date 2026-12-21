@@ -46,6 +46,9 @@ struct Section {
     end: f32,
     guides: [f32; 2],
     shell: Model,
+    /// Geschlossene Türen, vereinfachte Innenansicht für die Gegenrichtung.
+    distant: Option<Model>,
+    destination: Option<[Model; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -157,6 +160,19 @@ pub fn draw(m: &mut Mesh, r: &Route, kind: usize, s: f32, door: f32, cockpit: bo
     tram(kind).render(m, |d| r.frame(s - d).0, door.clamp(0., 1.), cockpit, speed);
 }
 
+/// Auf dem Gegengleis fährt die Garnitur in Richtung kleinerer Streckenmeter.
+pub(crate) fn opposing(m: &mut Mesh, r: &Route, kind: usize, s: f32, between: f32, _speed: f32) {
+    tram(kind).exterior(
+        m,
+        |d| {
+            let (p, f) = r.frame(s + d);
+            p - f.perp() * between
+        },
+        0.,
+        true,
+    );
+}
+
 fn frame(a: Vec2, b: Vec2, center: f32) -> Mat4 {
     let front = (a - b).normalize_or(Vec2::NEG_Y);
     Mat4::from_cols(
@@ -247,14 +263,37 @@ impl Tram {
             self.dashboard(m, self.sections[0].pose(&track), open, speed);
             return;
         }
+        self.exterior(m, track, open, false);
+    }
+
+    fn exterior(&self, m: &mut Mesh, track: impl Fn(f32) -> Vec2, open: f32, returning: bool) {
+        let eye = m.view.as_ref().map(|view| view.eye).or(m.detail_eye);
         let mut previous = Mat4::IDENTITY;
         for (i, section) in self.sections.iter().enumerate() {
             let pose = section.pose(&track);
-            section.shell.place(m, pose);
-            for &d in &self.doors {
-                if section.contains(d) {
-                    self.door.place(m, pose, self.half_width, d, open);
+            let center =
+                pose.transform_point3(Vec3::new(0., 1.6, (section.start + section.end) * 0.5));
+            let small = returning
+                && eye.is_some_and(|p| {
+                    p.distance_squared(center)
+                        > if m.view.is_some() {
+                            22. * 22.
+                        } else {
+                            45. * 45.
+                        }
+                });
+            if let Some(model) = section.distant.as_ref().filter(|_| small) {
+                model.place(m, pose);
+            } else {
+                section.shell.place(m, pose);
+                for &d in &self.doors {
+                    if section.contains(d) {
+                        self.door.place(m, pose, self.half_width, d, open);
+                    }
                 }
+            }
+            if let Some(signs) = &section.destination {
+                signs[usize::from(returning)].place(m, pose);
             }
             if i > 0 {
                 let front = pose * Mat4::from_translation(Vec3::Z * section.start);

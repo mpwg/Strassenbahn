@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from math import cos, pi, sin
 
 from bim_cab import cab
+from bim_windows import inset,driver_window
 from bim_mesh import (
     AMBER,
     BIM,
@@ -26,6 +27,7 @@ from bim_mesh import (
     TAIL,
     TINT,
     WHITE,
+    WINDOW,
     Mesh,
     X,
     Y,
@@ -145,7 +147,10 @@ def bogie(t):
                 (0.775, 0.795, radius - 0.055, JOINT),
                 (0.794, 0.845, 0.116, STEEL),
             ]:
-                m.tube((side * x1, y, z), (side * x2, y, z), r, color, 12, True)
+                # Geschlossene Stirnflächen nur an der außen sichtbaren Scheibe und Nabe.
+                m.tube((side * x1, y, z), (side * x2, y, z), r, color, 8, False)
+                if x2 != .665:
+                    m.disc((side*x2,y,z),Y,Z,r,color,8)
             m.box((side * 0.905, y, z), (0.117, 0.2, 0.38), GRAPHITE)
     if not t.ulf:
         for sign in (-1, 1):
@@ -289,7 +294,7 @@ def roof(m, t, start, end, i):
     for s in (-1, 1):
         curve = [(w, eave), (w - 0.016, eave + 0.084), (w - 0.058, y - 0.058), (edge, y)]
         a, b = [[(s * x, h, z) for x, h in curve] for z in [start, end]]
-        m.strip(a, b, t.top)
+        m.moulding(a, b, t.top)
         m.box(
             ((edge - 0.064) * s, y + 0.034, (start + end) / 2),
             (0.045, 0.078, end - start - 0.076),
@@ -343,7 +348,7 @@ def roof(m, t, start, end, i):
         m.text((0.885, 3.393, 0.546), REV_Z, Y, 0.145, 0.249, "1", AMBER)
 
 
-def side(m, t, sign, a, b, number, cab=False):
+def side(m, t, sign, a, b, number, cab=False, far=False):
     if b - a < 0.001:
         return
     x = sign * t.width
@@ -365,7 +370,9 @@ def side(m, t, sign, a, b, number, cab=False):
     if t.ulf:
         divisions.insert(-1, (high - 0.28, GREY))
     for (y, color), (end, _) in itertools.pairwise(divisions):
-        if end > y:
+        if y == t.belt and b-a >= .29:
+            m.rect((x,window+.019,z),axis,Y,b-a,.038,color)
+        elif end > y:
             m.rect((x, (y + end) / 2, z), axis, Y, b - a, end - y, color)
     if b - a < 0.29:
         return
@@ -375,30 +382,13 @@ def side(m, t, sign, a, b, number, cab=False):
         c = a + (i + 0.5) * span
         h = window - t.belt
         cy = t.belt + h * 0.5
-        width = span - (0.085 if t.old else 0.037)
-        for depth, delta, color, radius in [
-            (0.006, 0.0, RUBBER, 0.076),
-            (0.012, 0.032, 0x696B69 if t.old else 0x383B3D, 0.067),
-            (0.018, 0.078, PANE if t.old else TINT, 0.049),
-        ]:
-            m.rect((x + sign * depth, cy, c), axis, Y, width - delta, h - delta, color, radius)
-        if t.old or (t.ulf and i % 2 == 0):
-            m.rect((x + sign * 0.026, window - 0.243, c), axis, Y, width - 0.029, 0.028, 0xA6ACAA)
-            m.rect((x + sign * 0.026, window - 0.202, c), axis, Y, 0.15, 0.026, JOINT)
-        if not cab and span > 0.56:
-            # Hinter der Tönung bleiben Sitzlehne, Haltestange und Deckenlicht erkennbar.
-            m.rect(
-                (x + sign * 0.021, cy - h * 0.338, c + span * 0.174),
-                axis,
-                Y,
-                span * 0.30,
-                0.17,
-                0x1D343F,
-                0.044,
-            )
-            m.rect((x + sign * 0.021, cy + h * 0.364, c), axis, Y, span * 0.74, 0.016, 0x79949D)
-            m.rect((x + sign * 0.024, cy, c - span * 0.34), axis, Y, 0.016, h - 0.12, 0x7F7854)
-            m.rect((x + sign * 0.026, cy - h * 0.33, c + 0.05), axis, Y, span * 0.75, 0.026, 0x455058)
+        if far:
+            m.rect((x,cy,c),axis,Y,span,h,t.top if t.old else BLACK)
+            m.rect((x+.007*sign,cy,c),axis,Y,span-.094,h-.074,TINT)
+            if t.old:
+                m.rect((x+.013*sign,window-.225,c),axis,Y,span-.084,.027,STEEL)
+            continue
+        inset(m,t,sign,c,h,cy,span,i,cab)
         if not t.ulf:
             m.rect(
                 (x + sign * 0.006, (low + t.belt - 0.11) / 2, c - span * 0.47),
@@ -437,7 +427,7 @@ def wipers(m, t):
         m.tube((-0.371, t.belt + 0.233, 0.043), (-0.778, t.belt + 0.921, 0.157), 0.019, RUBBER)
 
 
-def nose(m, t, origin, facing, lead, number, end_lights):
+def nose(m, t, origin, facing, lead, number, end_lights, signs, far):
     old, ulf = t.old, t.ulf
     half = 0.818 if old else 0.874 if ulf else 0.779
     direction = mul(REV_X, facing)
@@ -490,7 +480,7 @@ def nose(m, t, origin, facing, lead, number, end_lights):
         return [p(-x, y, z) for x, z in points[::-1]] + [p(x, y, z) for x, z in points]
 
     for (h, depth, color), (next_h, next_depth, _) in itertools.pairwise(profile):
-        m.strip(ring(h, depth), ring(next_h, next_depth), color)
+        m.moulding(ring(h, depth), ring(next_h, next_depth), color)
     m.fan(ring(*profile[-1][:2]), t.top)
     m.fan(ring(*profile[0][:2]), JOINT)
     # Windschutzscheibe und eingelassenes Zielband.
@@ -508,22 +498,20 @@ def nose(m, t, origin, facing, lead, number, end_lights):
 
     mid = (lower + upper) / 2
     wind(mid, 2 * half + 0.024, upper - lower, BLACK, 0.161 if old else 0.072, 0.011)
-    wind(mid, 2 * half - 0.057, upper - lower - 0.086, PANE, 0.129 if old else 0.046, 0.016)
-    # Sonnenrollo, senkrechte Innenholme und die dunkle Oberkante des Fahrpults.
-    for sign in (-1, 1):
-        m.rect(face(sign * (half - 0.121), mid, 0.02), direction, up, 0.023, upper - lower - 0.153, 0x253945)
-    m.rect(face(0, lower + 0.107, 0.022), direction, up, 2 * half - 0.19, 0.116, 0x172731, 0.046)
-    if old:
-        m.rect(face(0, upper - 0.106, 0.022), direction, up, 2 * half - 0.22, 0.088, 0x18272C, 0.031)
+    if far:
+        wind(mid, 2*half-.057,upper-lower-.086,PANE,.111 if old else .041,.016)
+    else:
+        driver_window(m,t,face,direction,up,lower,upper,half,lead)
     if lead:
         cy = 2.944 if old else upper - 0.226
-        pos = p(0, cy, 0.146) if old else face(0, cy, 0.028)
+        pos = p(0, cy, 0.146) if old else face(0, cy, 0.037)
         m.rect(pos, direction, up, 1.293 if old else 2 * half - 0.099, 0.257 if old else 0.33, BLACK, 0.095)
-        if old:
-            m.text(p(0, cy, 0.136), direction, up, 1.175, 0.127, "PRATER HAUPTALLEE", AMBER)
-        else:
-            m.text(face(0.566, cy, 0.038), direction, up, 0.135, 0.215, "1", AMBER)
-            m.text(face(-0.115, cy, 0.038), direction, up, 1.091, 0.128, "PRATER HAUPTALLEE", AMBER)
+        for destination,label in zip(signs,DESTINATIONS):
+            if old:
+                destination.text(p(0,cy,.136),direction,up,1.175,.127,label,AMBER)
+            else:
+                destination.text(face(.566,cy,.047),direction,up,.135,.215,"1",AMBER)
+                destination.text(face(-.115,cy,.047),direction,up,1.091,.128,label,AMBER)
         mirrors(m, t)
         wipers(m, t)
     else:
@@ -554,7 +542,7 @@ def nose(m, t, origin, facing, lead, number, end_lights):
             else:
 
                 def flank(x, y, d, s=s):
-                    return p(s * x, y, 0.048 + (x - 0.78) * 0.234 + (y - 1.08) * 0.129 - d)
+                    return p(s * x, y, max(.004,0.048 + (x - 0.78) * 0.234 + (y - 1.08) * 0.129 - d))
 
                 m.quad(
                     flank(0.705, 0.722, 0),
@@ -595,8 +583,12 @@ def nose(m, t, origin, facing, lead, number, end_lights):
         )
 
 
-def shell(t, i, start, end):
+DESTINATIONS = ["PRATER HAUPTALLEE", "STEFAN-FADINGER-PLATZ"]
+
+
+def shell(t, i, start, end, far):
     m = Mesh()
+    signs=[Mesh(), Mesh()] if not far else []
     lead = i == 0
     last = i == len(t.sections) - 1
     front = lead or (t.old and i == 2)
@@ -605,9 +597,9 @@ def shell(t, i, start, end):
     a = start + (0.805 if front else 0)
     b = end - (0.805 if back else 0)
     if front:
-        nose(m, t, start, 1, lead, number, False)
+        nose(m, t, start, 1, lead, number, False,signs,far)
     if back:
-        nose(m, t, end, -1, False, number, last)
+        nose(m, t, end, -1, False, number, last,signs,far)
     roof(m, t, a, b, i)
     low = t.sill - 0.077
     high = t.roof - (0.34 if t.old else 0.22)
@@ -623,30 +615,44 @@ def shell(t, i, start, end):
     for j, d in enumerate(doors):
         lo, hi = d - t.door_half, d + t.door_half
         assert first < lo and hi < b, (t.code, i, first, d, hi, b)
-        side(m, t, 1, first, lo, number, lead and j == 0)
-        entrance(m, t, d)
+        side(m, t, 1, first, lo, number, lead and j == 0,far)
+        if far:
+            m.rect((t.width,(h+low)/2,d),REV_Z,Y,hi-lo,h-low,RUBBER)
+            for s in (-1,1):
+                m.rect((t.width+.008,(low+t.belt)/2,d+s*t.door_half/2),REV_Z,Y,t.door_half-.05,t.belt-low,t.red)
+                m.rect((t.width+.008,(h+t.belt)/2,d+s*t.door_half/2),REV_Z,Y,t.door_half-.05,h-t.belt-.08,TINT)
+        else:
+            entrance(m, t, d)
         m.rect((t.width, (h + high) / 2, d), REV_Z, Y, hi - lo, high - h, IVORY if t.old else BLACK)
         if t.ulf:
             m.rect((t.width + 0.008, high - 0.14, d), REV_Z, Y, hi - lo, 0.28, GREY)
         if (i == 1 and j == 0 and not t.old) or (not i and j == 1):
             cy = 2.90 if t.old else 2.558
             m.rect((t.width + 0.018, cy, d), REV_Z, Y, 1.21, 0.193, BLACK, 0.028)
-            m.text((t.width + 0.028, cy, d), REV_Z, Y, 1.14, 0.11, "1  PRATER HAUPTALLEE", AMBER)
+            for destination,label in zip(signs,DESTINATIONS):
+                destination.text((t.width+.028,cy,d),REV_Z,Y,1.14,.11,"1  "+label, AMBER)
         first = hi
-    side(m, t, 1, first, b, number)
+    side(m, t, 1, first, b, number,far=far)
     if lead:
-        side(m, t, -1, a, 1.928, number, True)
-        side(m, t, -1, 1.928, b, number)
+        side(m, t, -1, a, 1.928, number, True,far)
+        side(m, t, -1, 1.928, b, number,far=far)
     else:
-        side(m, t, -1, a, b, number)
-    return m.save(f"{t.code}-kasten-{i + 1}")
+        side(m, t, -1, a, b, number,far=far)
+    if far:
+        return m.save(f"{t.code}-fern-{i+1}")
+    part = {"start":start,"end":end,"shell":m.save(f"{t.code}-kasten-{i+1}")}
+    if signs[0].data:
+        part["destination"] = [sign.save(f"{t.code}-ziel-{i+1}-{j}") for j,sign in enumerate(signs)]
+    return part
 
 
 def generate(t):
-    parts = [
-        {"start": a, "end": b, "guides": (u, v), "shell": shell(t, i, a, b)}
-        for i, (a, b, u, v) in enumerate(t.sections)
-    ]
+    parts = []
+    for i,(a,b,u,v) in enumerate(t.sections):
+        part = shell(t,i,a,b,False)
+        part["guides"]=(u,v)
+        part["distant"]=shell(t,i,a,b,True)
+        parts.append(part)
     coupling = connection(t, False)
     connections = [coupling] * (len(parts) - 1)
     if t.old:

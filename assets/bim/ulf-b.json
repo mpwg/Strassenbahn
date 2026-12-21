@@ -10,65 +10,80 @@
     {
       "start": 0,
       "end": 2.998,
+      "shell": "bim/ulf-b-kasten-1.mesh",
+      "destination": [
+        "bim/ulf-b-ziel-1-0.mesh",
+        "bim/ulf-b-ziel-1-1.mesh"
+      ],
       "guides": [
         0,
         3.575
       ],
-      "shell": "bim/ulf-b-kasten-1.mesh"
+      "distant": "bim/ulf-b-fern-1.mesh"
     },
     {
       "start": 4.152,
       "end": 8.628,
+      "shell": "bim/ulf-b-kasten-2.mesh",
+      "destination": [
+        "bim/ulf-b-ziel-2-0.mesh",
+        "bim/ulf-b-ziel-2-1.mesh"
+      ],
       "guides": [
         3.575,
         9.205
       ],
-      "shell": "bim/ulf-b-kasten-2.mesh"
+      "distant": "bim/ulf-b-fern-2.mesh"
     },
     {
       "start": 9.782,
       "end": 14.258,
+      "shell": "bim/ulf-b-kasten-3.mesh",
       "guides": [
         9.205,
         14.835
       ],
-      "shell": "bim/ulf-b-kasten-3.mesh"
+      "distant": "bim/ulf-b-fern-3.mesh"
     },
     {
       "start": 15.412,
       "end": 19.888,
+      "shell": "bim/ulf-b-kasten-4.mesh",
       "guides": [
         14.835,
         20.465
       ],
-      "shell": "bim/ulf-b-kasten-4.mesh"
+      "distant": "bim/ulf-b-fern-4.mesh"
     },
     {
       "start": 21.042,
       "end": 25.518,
+      "shell": "bim/ulf-b-kasten-5.mesh",
       "guides": [
         20.465,
         26.095
       ],
-      "shell": "bim/ulf-b-kasten-5.mesh"
+      "distant": "bim/ulf-b-fern-5.mesh"
     },
     {
       "start": 26.672,
       "end": 31.148,
+      "shell": "bim/ulf-b-kasten-6.mesh",
       "guides": [
         26.095,
         31.725
       ],
-      "shell": "bim/ulf-b-kasten-6.mesh"
+      "distant": "bim/ulf-b-fern-6.mesh"
     },
     {
       "start": 32.302,
       "end": 35.3,
+      "shell": "bim/ulf-b-kasten-7.mesh",
       "guides": [
         31.725,
         35.3
       ],
-      "shell": "bim/ulf-b-kasten-7.mesh"
+      "distant": "bim/ulf-b-fern-7.mesh"
     }
   ],
   "bogie": "bim/ulf-b-fahrwerk.mesh",

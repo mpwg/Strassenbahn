@@ -23,7 +23,8 @@ STEEL, CHROME = 0x7C8488 | METAL, 0xBAC4C4 | METAL
 WHITE, IVORY, GREY = 0xF5F5EF | PAINT, 0xEFECE1 | PAINT, 0xB8BDC1 | PAINT
 RED, BRIGHT = 0xBD1E27 | PAINT, 0xE43027 | PAINT
 LIGHT, TAIL, AMBER = LIT | 0xFFF7D3, LIT | 0xF12615, LIT | 0xFC921C
-PANE, TINT = METAL | 0x284150, METAL | 0x132730
+WINDOW = 22 << 24
+PANE, TINT = WINDOW | 0x284350, WINDOW | 0x142C35
 
 
 def add(a, b):
@@ -72,8 +73,6 @@ class Mesh:
         # Der Lackshader verwendet lokale, metrische UVs für Spritzwasser.
         for x, y, z in (a, b, c):
             uv = (z if abs(normal[0]) > 0.7 else x, y if abs(normal[1]) < 0.7 else z)
-            if color in (PANE, TINT):
-                uv = (0.0, 0.0)
             self.data.extend(VERTEX.pack(x, y, z, *normal, color, *uv))
 
     def quad(self, a, b, c, d, color):
@@ -87,6 +86,19 @@ class Mesh:
     def strip(self, a, b, color):
         for p, q, r, s in zip(a, a[1:], b, b[1:]):
             self.quad(p, q, s, r, color)
+
+    def moulding(self, a, b, color):
+        """Weiche Normalen quer über Rundungen, scharfe Enden an den Profilstößen."""
+        normals = []
+        for i in range(len(a)):
+            u = sub(a[min(len(a)-1,i+1)],a[max(0,i-1)])
+            v = sub(b[min(len(b)-1,i+1)],b[max(0,i-1)])
+            normals.append(unit(cross(add(u,v), sub(b[i],a[i]))))
+        for i in range(len(a)-1):
+            for line,k in [(a,i),(a,i+1),(b,i+1),(b,i+1),(b,i),(a,i)]:
+                x,y,z = line[k]
+                n=normals[k]
+                self.data.extend(VERTEX.pack(x,y,z,*n,color,z if abs(n[0])>.7 else x,y))
 
     def box(self, p, size, color, axes=(X, Y, Z)):
         a, b, c = [mul(axis, extent / 2) for axis, extent in zip(axes, size)]

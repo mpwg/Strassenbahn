@@ -10,29 +10,36 @@
     {
       "start": 0,
       "end": 9.1,
+      "shell": "bim/e2-kasten-1.mesh",
+      "destination": [
+        "bim/e2-ziel-1-0.mesh",
+        "bim/e2-ziel-1-1.mesh"
+      ],
       "guides": [
         3.14,
         9.55
       ],
-      "shell": "bim/e2-kasten-1.mesh"
+      "distant": "bim/e2-fern-1.mesh"
     },
     {
       "start": 10.0,
       "end": 18.59,
+      "shell": "bim/e2-kasten-2.mesh",
       "guides": [
         9.55,
         15.92
       ],
-      "shell": "bim/e2-kasten-2.mesh"
+      "distant": "bim/e2-fern-2.mesh"
     },
     {
       "start": 19.61,
       "end": 32.1,
+      "shell": "bim/e2-kasten-3.mesh",
       "guides": [
         22.52,
         29.36
       ],
-      "shell": "bim/e2-kasten-3.mesh"
+      "distant": "bim/e2-fern-3.mesh"
     }
   ],
   "bogie": "bim/e2-fahrwerk.mesh",

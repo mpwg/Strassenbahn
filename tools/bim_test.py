@@ -42,7 +42,25 @@ class Paket(unittest.TestCase):
             for door in car["doors"]:
                 self.assertTrue(any(s["start"] + 0.55 < door < s["end"] - 0.55 for s in car["sections"]))
             for part in car["sections"]:
-                self.assertTrue(all(-0.025 <= v[2] <= length + 0.025 for v in self.mesh(part["shell"])))
+                self.assertTrue(all(-0.001 <= v[2] <= length + 0.001 for v in self.mesh(part["shell"])))
+
+    def test_tueranzeige_auf_dem_pult(self):
+        for car in self.cars:
+            xs = [v[0] for v in self.mesh(car["lamp"])]
+            self.assertGreater(max(xs)-min(xs),.1, "Türrückmeldung außerhalb des Tasters fehlt")
+
+    def test_verglasung_im_rahmen(self):
+        """Die Schicht im Wageninneren darf nicht vor der Außenwand liegen."""
+        for car in self.cars:
+            shells = [v for part in car["sections"] for v in self.mesh(part["shell"])]
+            side = [v for v in shells if v[6] >> 24 == 22 and abs(v[3]) > 0.99]
+            self.assertTrue(side, car["cab"])
+            self.assertTrue(any(abs(p[0]) < car["half_width"]-0.045 for p in side))
+            self.assertTrue(any(abs(p[0]) > car["half_width"]-0.025 for p in side))
+            self.assertTrue(all(abs(p[7]-p[2]) < .001 and abs(p[8]-p[1]) < .001 for p in side))
+            self.assertTrue(any(v[6] >> 24 == 22 and v[2] < .6 and abs(v[5]) > .9 for v in shells))
+            for door in car["door"]["leaves"]:
+                self.assertTrue(any(v[6] >> 24 == 22 for v in self.mesh(door)))
 
     def test_normale_und_flaechen(self):
         """Ungültige Normalen erzeugen auf dem Tablet NaNs in der Beleuchtung."""
