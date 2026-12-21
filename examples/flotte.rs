@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use strassenbahn::{
-    mesh::{Mesh, xyz},
-    render::{Gpu, Quality, Renderer, View},
-    route::Route,
-    tram,
-};
+#[cfg(target_os = "android")]
 fn main() -> anyhow::Result<()> {
+    anyhow::bail!("Die Vergleichsbilder werden auf dem Entwicklungsrechner gerendert.")
+}
+
+#[cfg(not(target_os = "android"))]
+fn main() -> anyhow::Result<()> {
+    use strassenbahn::{
+        mesh::{Mesh, xyz},
+        render::{Gpu, Quality, Renderer, View},
+        route::Route,
+        tram,
+    };
     let path = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "aufnahmen/flotte".into());

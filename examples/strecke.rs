@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Gleiche Standorte und Belichtung für den Abgleich mit den Wiener Vorbildern.
-use strassenbahn::{
-    mesh::{Mesh, xyz},
-    render::{Gpu, Quality, Renderer, View},
-    route::Route,
-};
+#[cfg(target_os = "android")]
 fn main() -> anyhow::Result<()> {
+    anyhow::bail!("Die Vergleichsbilder werden auf dem Entwicklungsrechner gerendert.")
+}
+
+#[cfg(not(target_os = "android"))]
+fn main() -> anyhow::Result<()> {
+    use strassenbahn::{
+        mesh::{Mesh, xyz},
+        render::{Gpu, Quality, Renderer, View},
+        route::Route,
+    };
     let path = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "aufnahmen/strecke".into());

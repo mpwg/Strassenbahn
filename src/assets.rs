@@ -16,7 +16,7 @@ use winit::platform::android::activity::ndk::asset::AssetManager;
 #[cfg(target_os = "android")]
 static APK: OnceLock<AssetManager> = OnceLock::new();
 
-#[cfg(all(target_os = "android", not(test)))]
+#[cfg(target_os = "android")]
 pub(crate) fn init_android(manager: AssetManager) {
     APK.get_or_init(|| manager);
 }
