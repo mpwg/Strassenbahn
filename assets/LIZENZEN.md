@@ -4,6 +4,13 @@ Straßenbahn verwendet eigene Inhalte unter AGPL-3.0-or-later und ausgewählte B
 
 Die aus dem Bestand übernommenen Modelle, Texturen, Schriften und Geodaten behalten ihre jeweiligen Lizenzen. [Ursprüngliches Verzeichnis](QUELLEN-ARCADE.md), [Häuser und Schrift](haus/LIZENZEN.md), [Straßenmaterial](strasse/LIZENZEN.md) und die Texte in `lizenzen/` dokumentieren die Herkunft. Das ursprüngliche Verzeichnis nennt auch Bestandteile des Busspiels, die hier nicht ausgeliefert werden. Die Textur `bus/luft.png` liegt hier unter `material/luft.png`.
 
+## Daten dieser Ausgabe
+
+- [Garnituren und Führerstände](bim/README.md)
+- [Ansagen, Glocke und Fahrgeräusche](ton/README.md)
+- [Stadtgeometrie, Kartengrundlagen und Datenstand](wien/QUELLEN.md)
+- [Paketformat und Modelltausch](PAKET.md)
+
 ## Schienen, Haltestellen und Straßenverkehr
 
 Die Gleise in `ring.json` und `bahn/abzweige.json` basieren auf [OpenStreetMap](https://www.openstreetmap.org/relation/1991686), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL 1.0. Auszüge, geglättete Fahrkurve und Koordinaten der sechs Abzweige wurden in lokale Meter überführt. Die bearbeiteten Daten und die Werkzeuge `tools/wien.py` und `tools/gleis.py` liegen bei. Das Gegengleis verläuft vereinfacht parallel.

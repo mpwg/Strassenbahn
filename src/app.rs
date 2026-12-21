@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use crate::{
-    assets,
     controls::Controls,
     game::Game,
     mesh::{self, xyz},
@@ -38,11 +37,10 @@ pub struct Play {
 
 impl Play {
     pub fn new() -> Result<Self> {
-        assets::validate()?;
+        let route = Route::load()?;
         mesh::validate()?;
         tram::validate()?;
         wien::validate()?;
-        let route = Route::load()?;
         world::tracks(&mut mesh::Mesh::default(), &route)?;
         Ok(Self {
             street: world::StreetLife::load()?,

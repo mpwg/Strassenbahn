@@ -14,3 +14,8 @@ fn materialien_sind_ohne_busspiel_ladbar() {
     strassenbahn::mesh::validate().unwrap();
     assert!(assets::read("../Cargo.toml").is_err());
 }
+
+#[test]
+fn separates_paket_kann_die_fahrdatei_wechseln() {
+    assert_eq!(strassenbahn::assets::route_path().unwrap(), "ring.json");
+}

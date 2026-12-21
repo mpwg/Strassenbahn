@@ -66,8 +66,8 @@ impl Building {
 }
 impl Route {
     pub fn load() -> Result<Self> {
-        let path = "ring.json";
-        let mut v: Self = assets::load_json(path)?;
+        let path = assets::route_path()?;
+        let mut v: Self = assets::load_json(&path)?;
         ensure!(
             v.route.len() > 1 && v.route.windows(2).all(|p| p[0].distance_squared(p[1]) > 0.),
             "Fehlerhafte Fahrlinie in {path}"

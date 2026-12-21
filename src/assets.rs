@@ -94,9 +94,15 @@ pub fn load_json<T: DeserializeOwned>(path: &str) -> Result<T> {
 }
 
 pub fn validate() -> Result<()> {
+    route_path().map(drop)
+}
+
+pub fn route_path() -> Result<String> {
     #[derive(serde::Deserialize)]
     struct Package {
         format: u32,
+        spiel: String,
+        strecke: String,
     }
     let package: Package = load_json("paket.json")?;
     ensure!(
@@ -105,7 +111,12 @@ pub fn validate() -> Result<()> {
         package.format,
         root().join("paket.json").display()
     );
-    Ok(())
+    ensure!(
+        package.spiel == "strassenbahn",
+        "Das Paket gehört zum Spiel „{}“.",
+        package.spiel
+    );
+    Ok(package.strecke)
 }
 
 #[cfg(all(test, target_os = "macos"))]
