@@ -184,9 +184,15 @@ impl Mixer {
     }
 
     pub(super) fn apply(&mut self, mut frame: Frame) {
+        // Im Pausenmenü fehlen die Fahrdaten. Insbesondere die vorigen
+        // Türstellungen bis zum nächsten Spielschritt beibehalten.
+        if frame.paused {
+            self.frame.paused = true;
+            return;
+        }
         frame.speed = frame.speed.abs().min(22.);
         frame.kind = frame.kind.min(3);
-        if frame.kind != self.frame.kind {
+        if frame.kind != self.frame.kind || frame.next == Some(0) {
             self.frame = Frame::default();
             self.drive = Drive::default();
             self.crossing.next = usize::MAX;

@@ -239,3 +239,52 @@ fn a_change_of_tram_clears_the_previous_trams_switch_hits() {
     );
     assert!(crossing[3360..] == clean[3360..]);
 }
+
+#[test]
+fn the_pause_menu_does_not_retrigger_open_doors() {
+    let open = Frame {
+        kind: 1,
+        door: 1.,
+        ..Frame::default()
+    };
+    let menu = Frame {
+        kind: 1,
+        paused: true,
+        ..Frame::default()
+    };
+    let steady = render(RATE, &[(open, 2000)]);
+    let interrupted = render(RATE, &[(open, 1500), (menu, 500), (open, 500)]);
+    assert!(interrupted[96000..] == steady[72000..]);
+}
+
+#[test]
+fn restarting_in_the_same_model_cancels_the_old_trip() {
+    let ringing = Frame {
+        kind: 2,
+        bell: true,
+        speed: 9.,
+        switch: true,
+        next: Some(3),
+        ..Frame::default()
+    };
+    let restart = Frame {
+        kind: 2,
+        next: Some(0),
+        ..Frame::default()
+    };
+    let after = render(RATE, &[(ringing, 110), (restart, 800)]);
+    let expected = render(
+        RATE,
+        &[
+            (
+                Frame {
+                    kind: 2,
+                    ..Frame::default()
+                },
+                110,
+            ),
+            (restart, 800),
+        ],
+    );
+    assert!(after[5280..] == expected[5280..]);
+}

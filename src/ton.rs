@@ -11,6 +11,7 @@ pub struct Frame {
     pub door: f32,
     pub bell: bool,
     pub switch: bool,
+    /// Einmal pro Ansage. Index 0 beginnt eine neue Fahrt am Karlsplatz.
     pub next: Option<usize>,
     pub paused: bool,
     pub muted: bool,

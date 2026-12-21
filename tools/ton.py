@@ -102,7 +102,7 @@ def announcements(speaker):
     chime *= (1 - np.exp(-t / 0.007)) * np.exp(-t / 0.24) * np.clip((t[-1] - t) * 8, 0, 1)
     for i, stop in enumerate(STOPS):
         # Kräftige Mitten und kurze frühe Reflexionen des Lautsprechers im Wagen.
-        speech = speaker.speak(NEXT + stop, speed=0.90 if i == 0 else 0.93)
+        speech = speaker.speak(stop, speed=0.90) if i == 0 else speaker.speak(NEXT + stop)
         speech = band(speech, 135, 8700)
         speech = np.tanh(0.33 * speech / rms(speech))
         result = np.zeros(len(speech) + 1200)
@@ -111,6 +111,9 @@ def announcements(speaker):
         result *= min(0.23 / rms(result), 0.94 / np.abs(result).max())
         result = np.pad(result, (round(0.55 * HZ), 0))
         result[:len(t)] += chime
+        if i == 0:
+            # Erst entriegeln die Türen, dann folgt der Name der Startstation.
+            result = np.pad(result, (round(0.45 * HZ), 0))
         write(f"{i:02}", result)
 
 
